@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# Regenerable artifacts
+data/processed/
+*.chroma/
+*.faiss
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
