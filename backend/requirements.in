@@ -3,3 +3,5 @@ anthropic
 python-dotenv
 pypdf
 pytest
+chromadb
+rank_bm25

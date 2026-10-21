@@ -1,0 +1,17 @@
+import sys
+from rag.generate import answer
+
+question = " ".join(sys.argv[1:]) or "How many credits do graduate students need to be full-time?"
+r = answer(question)
+
+print(f"\nQ: {question}")
+print("\nRetrieved:")
+for i, h in enumerate(r["retrieved"], start=1):
+    print(f"  [{i}] {h['score']:.3f}  {h['section']}  (p.{h['pages']})")
+print(f"\nA: {r['answer']}")
+if r["refused"]:
+    print(f"\n(refused: {r['reason']}, top score {r['top_score']:.3f})")
+else:
+    print("\nSources:")
+    for c in r["citations"]:
+        print(f"  [{c['n']}] NAU Catalog \u00a7{c['section']}, p.{c['pages']}")
