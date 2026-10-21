@@ -18,6 +18,7 @@ Rules:
 - Reply with exactly NOT_FOUND only if no passage is relevant to the question at all.
 - Dates and deadlines differ by session (full semester, Fall 1, Fall 2, etc.). If the passages give dates for more than one session, list each one with its session name. Never present one session's dates as the only dates.
 - Every sentence that contains a date, number, or deadline must have a citation.
+- Write plain text only: no markdown, no bold or headings. For lists, start each line with "- ".
 - Be concise: 2-5 sentences, plain language."""
 
 _client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
