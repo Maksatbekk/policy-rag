@@ -25,18 +25,45 @@ separately — do NOT modify backend code from here.
 - GET /health -> {"status": "ok"}
 
 ## Current structure
-- lib/main.dart — MaterialApp, Material 3, seed color 0xFF1F3A68 (NAU navy)
-- lib/models/ask_response.dart — AskResponse, Citation (+ display label)
-- lib/services/api_client.dart — http client, 30s timeout, UTF-8 decoding
-- lib/screens/chat_screen.dart — chat UI, suggestion chips, sources list, refusal style
+- lib/main.dart — MaterialApp using AppTheme.light/dark; themeMode from app_state
+- lib/app_state.dart — in-memory global state (no persistence): chatHistory
+  (ChangeNotifier of HistoryEntry), profile (ValueNotifier<StudentProfile>), themeMode
+- lib/models/ — ask_response.dart (AskResponse, Citation + display label),
+  chat_message.dart (user / assistant / error message, with retryQuestion)
+- lib/services/api_client.dart — http client: ask() (30s timeout, UTF-8), health()
+- lib/theme/ — app_theme.dart (AppColors + AppTextStyles ThemeExtensions, AppRadius,
+  AppSpacing, ThemeData), motion.dart (Motion.of(context) durations + curve)
+- lib/screens/
+  - app_shell.dart — 3 tabs (Ask, History, About), crossfade Stack that keeps every tab
+    mounted, Scaffold(extendBody: true) + GlassNavBar
+  - chat_screen.dart — Ask tab: send/retry logic, error types, empty state, input bar
+  - history_screen.dart — searchable history grouped by day + detail screen
+  - about_screen.dart — server status (GET /health), how answers work, theme picker
+  - profile_screen.dart — opened from the Ask app bar avatar; details + edit screen
+- lib/widgets/
+  - exchange_view.dart — renders a ChatMessage: question_heading / answer_card /
+    refusal_card (NoticeCard) / error_card; used by Ask and History detail
+  - source_sheet.dart — bottom sheet with a citation's section, page, chunk id
+  - glass_nav_bar.dart — floating icon-only "liquid glass" tab bar
+  - app_card, app_buttons (AppIconButton/TextButton/FilledButton/Segmented),
+    pressable, fade_slide_in, settings_group, section_label, profile_avatar
+- test/app_test.dart — widget tests; backend faked with http.runWithClient + MockClient
 
 ## Conventions
-- Packages: keep dependencies minimal (currently only `http`). Ask before adding state
-  management or other packages.
+- Packages: keep dependencies minimal (`http`, `cupertino_icons`). Ask before adding
+  state management or other packages (e.g. shared_preferences for persistence).
 - Answers are plain text (no markdown) — the backend prompt enforces this.
 - Keep citations visible and traceable: every answer shows its [n] sources.
+- Design system: no hardcoded colors, radii, durations or font sizes in screens/widgets.
+  Use AppColors.of(context), AppTextStyles.of(context), AppRadius, AppSpacing and
+  Motion.of(context) (durations are zero when reduce-motion is on).
+- Every tappable element goes through Pressable (directly, AppCard(onTap), SettingsRow,
+  or the App*Button widgets) — no raw Material buttons/InkWell/ListTile taps.
+- The tab bar floats over content: scroll views with an explicit `padding` must add
+  MediaQuery.paddingOf(context).bottom, or their last item hides under the bar.
+- Tests: all tabs stay mounted, so scope finders (find.descendant of ChatScreen /
+  GlassNavBar); tabs are found by tooltip since the bar has no visible labels.
 
-## Planned UI work (not done yet)
-- Source viewer: tap a citation to see the section/page details
-- Conversation history
-- Better error states (server down vs. timeout)
+## Not done yet
+- History and profile are lost when the app closes; persisting them needs a package
+  (e.g. shared_preferences) — ask first
