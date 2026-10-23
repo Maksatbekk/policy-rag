@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Small uppercase heading above a group of cards ("RECENT", "STATUS", ...).
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key});
@@ -8,13 +10,6 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            letterSpacing: 1.1,
-            fontWeight: FontWeight.w700,
-          ),
-    );
+    return Text(text.toUpperCase(), style: AppTextStyles.of(context).sectionLabel);
   }
 }

@@ -7,7 +7,12 @@ import 'package:http/http.dart' as http;
 import '../app_state.dart';
 import '../models/chat_message.dart';
 import '../services/api_client.dart';
-import '../widgets/message_bubble.dart';
+import '../theme/app_theme.dart';
+import '../theme/motion.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_card.dart';
+import '../widgets/exchange_view.dart';
+import '../widgets/fade_slide_in.dart';
 import '../widgets/profile_avatar.dart';
 import 'profile_screen.dart';
 
@@ -23,6 +28,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final _messages = <ChatMessage>[];
+  // Messages that already played their entrance animation (so scrolling back doesn't replay it)
+  final _shown = <ChatMessage>{};
   bool _loading = false;
 
   static const _suggestions = [
@@ -81,8 +88,12 @@ class _ChatScreenState extends State<ChatScreen> {
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        final duration = Motion.of(context).normal;
+        if (duration == Duration.zero) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        } else {
+          _scroll.animateTo(_scroll.position.maxScrollExtent, duration: duration, curve: Motion.curve);
+        }
       }
     });
   }
@@ -101,16 +112,16 @@ class _ChatScreenState extends State<ChatScreen> {
         title: const Text('NAU Policy Assistant'),
         actions: [
           if (_messages.isNotEmpty && !_loading)
-            IconButton(
+            AppIconButton(
               tooltip: 'New chat',
-              onPressed: _newChat,
+              onTap: _newChat,
               icon: const Icon(Icons.add_comment_outlined),
             ),
           Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: AppIconButton(
               tooltip: 'Profile',
-              onPressed: () => Navigator.of(context)
+              onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
               icon: const ProfileAvatar(),
             ),
@@ -124,41 +135,73 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? _EmptyState(suggestions: _suggestions, onTap: _send)
                 : ListView.builder(
                     controller: _scroll,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     itemCount: _messages.length + (_loading ? 1 : 0),
-                    itemBuilder: (context, i) => i == _messages.length
-                        ? const _TypingBubble()
-                        : MessageBubble(
-                            _messages[i],
-                            onRetry: _loading ? null : () => _retry(_messages[i]),
-                          ),
+                    itemBuilder: (context, i) {
+                      if (i == _messages.length) return const FadeSlideIn(child: _LoadingCard());
+                      final m = _messages[i];
+                      return FadeSlideIn(
+                        key: ObjectKey(m),
+                        animate: _shown.add(m),
+                        child: ExchangeView(m, onRetry: _loading ? null : () => _retry(m)),
+                      );
+                    },
                   ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: 'Ask about a graduate policy…',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _loading ? null : () => _send(),
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
+          SafeArea(top: false, child: _InputBar(controller: _controller, loading: _loading, onSend: _send)),
+        ],
+      ),
+    );
+  }
+}
+
+class _InputBar extends StatelessWidget {
+  const _InputBar({required this.controller, required this.loading, required this.onSend});
+
+  final TextEditingController controller;
+  final bool loading;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      margin: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xs, 6, AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => onSend(),
+              style: AppTextStyles.of(context).callout,
+              decoration: InputDecoration(
+                hintText: 'Ask about a graduate policy…',
+                hintStyle: AppTextStyles.of(context).callout.copyWith(color: colors.textMuted),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) => AppIconButton(
+                tooltip: 'Send',
+                filled: true,
+                size: 40,
+                onTap: value.text.trim().isEmpty || loading ? null : onSend,
+                icon: const Icon(Icons.arrow_upward),
               ),
             ),
           ),
@@ -168,25 +211,69 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
+/// Placeholder answer card with pulsing lines while the backend searches.
+class _LoadingCard extends StatefulWidget {
+  const _LoadingCard();
+
+  @override
+  State<_LoadingCard> createState() => _LoadingCardState();
+}
+
+class _LoadingCardState extends State<_LoadingCard> with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(vsync: this);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // No pulsing when the user prefers reduced motion
+    final pulse = Motion.of(context).pulse;
+    if (pulse == Duration.zero) {
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse
+        ..duration = pulse
+        ..repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(16),
+    final colors = AppColors.of(context);
+    Widget line(double widthFactor) => FractionallySizedBox(
+          widthFactor: widthFactor,
+          child: Container(
+            height: 12,
+            margin: const EdgeInsets.only(top: AppSpacing.md),
+            decoration: BoxDecoration(
+              // Muted text at low alpha reads on the surface card in both modes
+              color: colors.textMuted.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+            ),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, 0),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Searching the catalog…', style: AppTextStyles.of(context).caption),
+            FadeTransition(
+              opacity: Tween(begin: 0.35, end: 1.0).animate(_pulse),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [line(1), line(0.9), line(0.6)],
+              ),
+            ),
+          ],
         ),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-          SizedBox(width: 10),
-          Text('Searching the catalog…'),
-        ]),
       ),
     );
   }
@@ -199,36 +286,49 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.school_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 12),
-          ValueListenableBuilder(
-            valueListenable: profile,
-            builder: (context, p, _) => Text(
-              p.firstName.isEmpty
-                  ? 'Ask about NAU graduate policies'
-                  : 'Hi ${p.firstName}, ask about NAU graduate policies',
-              style: text.titleMedium,
-              textAlign: TextAlign.center,
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, AppSpacing.sm),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ValueListenableBuilder(
+              valueListenable: profile,
+              builder: (context, p, _) => Text(
+                p.firstName.isEmpty
+                    ? 'Ask about NAU graduate policies'
+                    : 'Hi ${p.firstName}, ask about NAU graduate policies',
+                style: styles.pageTitle,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text('Answers come only from the official catalog, with sources.',
-              style: text.bodyMedium, textAlign: TextAlign.center),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final s in suggestions) ActionChip(label: Text(s), onPressed: () => onTap(s)),
-            ],
-          ),
-        ]),
+            const SizedBox(height: AppSpacing.sm),
+            Text('Cited answers from the official NAU catalog.',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: styles.caption),
+            const SizedBox(height: AppSpacing.xl),
+            for (final s in suggestions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: AppCard(
+                  onTap: () => onTap(s),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg, vertical: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(s, style: styles.callout),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Icon(Icons.arrow_outward, size: 18, color: colors.accent),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models/chat_message.dart';
-import '../widgets/message_bubble.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_card.dart';
+import '../widgets/exchange_view.dart';
+import '../widgets/fade_slide_in.dart';
 import '../widgets/section_label.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -15,6 +19,19 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final _searchController = TextEditingController();
   String _query = '';
+
+  // Bumped each time the tab becomes visible so the list plays its entrance again
+  int _visits = 0;
+  bool _visible = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // AppShell keeps every tab mounted and only enables tickers on the visible one
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) _visits++;
+    _visible = visible;
+  }
 
   @override
   void dispose() {
@@ -34,76 +51,86 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 e.question.toLowerCase().contains(q) ||
                 e.response.answer.toLowerCase().contains(q))
             .toList();
-        final scheme = Theme.of(context).colorScheme;
+        final styles = AppTextStyles.of(context);
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Your history', style: TextStyle(fontWeight: FontWeight.w700)),
+            toolbarHeight: 44,
             actions: [
               if (entries.isNotEmpty)
-                IconButton(
-                  tooltip: 'Clear history',
-                  onPressed: () => _confirmClear(context),
-                  icon: const Icon(Icons.delete_outline),
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: AppIconButton(
+                    tooltip: 'Clear history',
+                    onTap: () => _confirmClear(context),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
                 ),
             ],
           ),
-          body: entries.isEmpty
-              ? const _EmptyHistory()
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                  children: [
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(() => _query = value.trim()),
-                      decoration: InputDecoration(
-                        hintText: 'Search questions and answers',
-                        prefixIcon: const Icon(Icons.search),
-                        filled: true,
-                        fillColor: scheme.surfaceContainerLowest,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const SectionLabel('Recent'),
-                        const Spacer(),
-                        Text(
-                          '${filtered.length} ${filtered.length == 1 ? 'question' : 'questions'}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (filtered.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 44),
-                        child: Center(child: Text('No matching questions')),
-                      )
-                    else
-                      for (final entry in filtered)
-                        _HistoryTile(
-                          entry: entry,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => _HistoryDetail(entry: entry)),
-                          ),
-                        ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'History is kept on this device until you close the app.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                    ),
-                  ],
+          body: ListView(
+            // Bottom inset clears the floating tab bar
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.page,
+              AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              Text('History', style: styles.pageTitle),
+              if (entries.isEmpty)
+                const _EmptyHistory()
+              else ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${filtered.length} ${filtered.length == 1 ? 'question' : 'questions'}',
+                  style: styles.caption,
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                _SearchField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value.trim()),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                FadeSlideIn(
+                  key: ValueKey(_visits),
+                  child: filtered.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 44),
+                          child: Center(
+                            child: Text('No matching questions', style: styles.caption),
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final group in _groupByDay(filtered)) ...[
+                              SectionLabel(group.label),
+                              const SizedBox(height: AppSpacing.sm),
+                              for (final entry in group.entries)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  child: _HistoryRow(
+                                    entry: entry,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                          builder: (_) => _HistoryDetail(entry: entry)),
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: AppSpacing.lg),
+                            ],
+                          ],
+                        ),
+                ),
+                Text(
+                  'History is kept on this device until you close the app.',
+                  textAlign: TextAlign.center,
+                  style: styles.caption,
+                ),
+              ],
+            ],
+          ),
         );
       },
     );
@@ -116,8 +143,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: const Text('Clear history?'),
         content: const Text('All saved questions and answers will be removed.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clear')),
+          AppTextButton(label: 'Cancel', onTap: () => Navigator.pop(context, false)),
+          AppTextButton(
+            label: 'Clear',
+            color: AppColors.of(context).danger,
+            onTap: () => Navigator.pop(context, true),
+          ),
         ],
       ),
     );
@@ -129,71 +160,141 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
+/// Entries (newest first) split into Today / Yesterday / Earlier.
+List<({String label, List<HistoryEntry> entries})> _groupByDay(List<HistoryEntry> entries) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final yesterday = today.subtract(const Duration(days: 1));
+  String labelFor(DateTime t) {
+    final day = DateTime(t.year, t.month, t.day);
+    if (day == today) return 'Today';
+    if (day == yesterday) return 'Yesterday';
+    return 'Earlier';
+  }
+
+  final groups = <({String label, List<HistoryEntry> entries})>[];
+  for (final e in entries) {
+    final label = labelFor(e.askedAt);
+    if (groups.isEmpty || groups.last.label != label) {
+      groups.add((label: label, entries: <HistoryEntry>[]));
+    }
+    groups.last.entries.add(e);
+  }
+  return groups;
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.history, size: 48, color: scheme.primary),
-          const SizedBox(height: 12),
-          Text('No questions yet', style: text.titleMedium),
-          const SizedBox(height: 6),
-          Text(
-            'Questions you ask on the Ask tab show up here with their answers and sources.',
-            textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+    final colors = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search, size: 20, color: colors.textMuted),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: onChanged,
+              textInputAction: TextInputAction.search,
+              style: AppTextStyles.of(context).callout,
+              decoration: InputDecoration(
+                hintText: 'Search questions and answers',
+                hintStyle: AppTextStyles.of(context).callout.copyWith(color: colors.textMuted),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
           ),
-        ]),
+        ],
       ),
     );
   }
 }
 
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({required this.entry, required this.onTap});
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 120),
+      child: Column(children: [
+        Icon(Icons.history, size: 40, color: colors.textMuted),
+        const SizedBox(height: AppSpacing.md),
+        Text('No questions yet', style: styles.title),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Questions you ask on the Ask tab show up here with their answers and sources.',
+          textAlign: TextAlign.center,
+          style: styles.caption,
+        ),
+      ]),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({required this.entry, required this.onTap});
 
   final HistoryEntry entry;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
     final refused = entry.response.refused;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
-        leading: CircleAvatar(
-          radius: 22,
-          backgroundColor: refused ? scheme.surfaceContainerHighest : scheme.primaryContainer,
-          foregroundColor: refused ? scheme.onSurfaceVariant : scheme.onPrimaryContainer,
-          child: Icon(refused ? Icons.search_off : Icons.menu_book_outlined, size: 20),
-        ),
-        title: Text(
-          entry.question,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(
-            refused ? 'Not found in the catalog' : entry.response.answer,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    return AppCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  entry.question,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: styles.bodyStrong,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(_formatWhen(context, entry.askedAt), style: styles.caption),
+              ),
+            ],
           ),
-        ),
-        trailing: Text(
-          _formatWhen(context, entry.askedAt),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            refused
+                ? 'Not found in the catalog'
+                // Citation markers mean nothing without the pills, so drop them from the preview
+                : entry.response.answer.replaceAll(RegExp(r'\s*\[\d+(?:\s*,\s*\d+)*\]'), ''),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: styles.subhead.copyWith(
+              color: colors.textMuted,
+              fontStyle: refused ? FontStyle.italic : FontStyle.normal,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -209,10 +310,10 @@ class _HistoryDetail extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Asked ${_formatWhen(context, entry.askedAt)}')),
       body: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
-          MessageBubble(ChatMessage.user(entry.question)),
-          MessageBubble(ChatMessage.assistant(entry.response)),
+          ExchangeView(ChatMessage.user(entry.question)),
+          ExchangeView(ChatMessage.assistant(entry.response)),
         ],
       ),
     );

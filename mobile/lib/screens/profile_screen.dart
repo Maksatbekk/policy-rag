@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_card.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_label.dart';
+import '../widgets/settings_group.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -19,7 +23,8 @@ class ProfileScreen extends StatelessWidget {
           for (final e in entries)
             for (final c in e.response.citations) c.section,
         }.length;
-        final scheme = Theme.of(context).colorScheme;
+        final colors = AppColors.of(context);
+        final styles = AppTextStyles.of(context);
         final subtitle = [
           if (p.program.isNotEmpty) p.program,
           if (p.degree != null) p.degree!.label,
@@ -27,61 +32,53 @@ class ProfileScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.w700)),
+            toolbarHeight: 44,
             actions: [
-              TextButton(onPressed: () => _edit(context), child: const Text('Edit')),
+              AppTextButton(label: 'Edit', onTap: () => _edit(context)),
+              const SizedBox(width: AppSpacing.sm),
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.page,
+              AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1F3A68), Color(0xFF345681)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
+              Text('Profile', style: styles.pageTitle),
+              const SizedBox(height: AppSpacing.lg),
+              AppCard(
+                onTap: () => _edit(context),
                 child: Row(
                   children: [
-                    const ProfileAvatar(
-                      radius: 32,
-                      background: Color(0x33FFFFFF),
-                      foreground: Colors.white,
-                    ),
-                    const SizedBox(width: 16),
+                    const ProfileAvatar(radius: 30),
+                    const SizedBox(width: AppSpacing.lg),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             p.name.isEmpty ? 'Graduate student' : p.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: styles.headline,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
                             subtitle.isEmpty ? 'Add your details to personalize the app' : subtitle,
-                            style: const TextStyle(color: Color(0xFFDDE6F3), height: 1.3),
+                            style: styles.caption,
                           ),
                           if (p.enrollment != null) ...[
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpacing.sm),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm + 2, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0x33FFFFFF),
-                                borderRadius: BorderRadius.circular(20),
+                                color: colors.accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(AppRadius.pill),
                               ),
                               child: Text(
                                 p.enrollment!.label,
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                                style: styles.footnote.copyWith(color: colors.accent),
                               ),
                             ),
                           ],
@@ -91,61 +88,38 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               const SectionLabel('Your activity'),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
                   _StatTile(value: entries.length, label: 'Questions\nasked'),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.sm),
                   _StatTile(value: answered, label: 'Answered\nfrom catalog'),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.sm),
                   _StatTile(value: sources, label: 'Catalog\nsections cited'),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               const SectionLabel('Academic details'),
-              const SizedBox(height: 10),
-              Card(
-                child: Column(
-                  children: [
-                    _DetailTile(icon: Icons.badge_outlined, label: 'Name', value: p.name,
-                        onTap: () => _edit(context)),
-                    const Divider(height: 1, indent: 56, endIndent: 16),
-                    _DetailTile(icon: Icons.school_outlined, label: 'Program', value: p.program,
-                        onTap: () => _edit(context)),
-                    const Divider(height: 1, indent: 56, endIndent: 16),
-                    _DetailTile(icon: Icons.workspace_premium_outlined, label: 'Degree level',
-                        value: p.degree?.label ?? '', onTap: () => _edit(context)),
-                    const Divider(height: 1, indent: 56, endIndent: 16),
-                    _DetailTile(icon: Icons.event_note_outlined, label: 'Enrollment',
-                        value: p.enrollment?.label ?? '', onTap: () => _edit(context)),
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.sm),
+              SettingsGroup(
+                children: [
+                  _detail(context, Icons.badge_outlined, 'Name', p.name),
+                  _detail(context, Icons.school_outlined, 'Program', p.program),
+                  _detail(context, Icons.workspace_premium_outlined, 'Degree level',
+                      p.degree?.label ?? ''),
+                  _detail(context, Icons.event_note_outlined, 'Enrollment',
+                      p.enrollment?.label ?? ''),
+                ],
               ),
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.lock_outline, size: 18, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Your profile stays on this device and is not sent with your questions. '
-                        'It resets when you close the app.',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(height: 1.4, color: scheme.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: AppSpacing.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Text(
+                  'Your profile stays on this device and is not sent with your questions. '
+                  'It resets when you close the app.',
+                  style: styles.caption.copyWith(height: 1.4),
                 ),
               ),
             ],
@@ -154,6 +128,13 @@ class ProfileScreen extends StatelessWidget {
       },
     );
   }
+
+  Widget _detail(BuildContext context, IconData icon, String label, String value) => SettingsRow(
+        icon: icon,
+        title: label,
+        value: value.isEmpty ? 'Not set' : value,
+        onTap: () => _edit(context),
+      );
 
   void _edit(BuildContext context) {
     Navigator.of(context)
@@ -169,58 +150,24 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final styles = AppTextStyles.of(context);
     return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('$value',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary)),
-              const SizedBox(height: 4),
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.3)),
-            ],
-          ),
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.md + 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$value', style: styles.stat.copyWith(color: AppColors.of(context).accent)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(label,
+                style: styles.footnote.copyWith(
+                  fontWeight: FontWeight.w400,
+                  height: 1.3,
+                  color: AppColors.of(context).textMuted,
+                )),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _DetailTile extends StatelessWidget {
-  const _DetailTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      subtitle: Text(
-        value.isEmpty ? 'Not set' : value,
-        style: value.isEmpty ? TextStyle(color: scheme.onSurfaceVariant.withValues(alpha: 0.7)) : null,
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
     );
   }
 }
@@ -257,12 +204,13 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
     final field = InputDecoration(
       filled: true,
-      fillColor: scheme.surfaceContainerLowest,
+      fillColor: colors.surface,
+      hintStyle: AppTextStyles.of(context).callout.copyWith(color: colors.textMuted),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.small),
         borderSide: BorderSide.none,
       ),
     );
@@ -270,57 +218,54 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit profile'),
-        actions: [TextButton(onPressed: _save, child: const Text('Save'))],
+        actions: [
+          AppTextButton(label: 'Save', onTap: _save),
+          const SizedBox(width: AppSpacing.sm),
+        ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.xxl),
         children: [
           const SectionLabel('Name'),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
+            style: AppTextStyles.of(context).callout,
             decoration: field.copyWith(hintText: 'Your name'),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Program'),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _program,
             textCapitalization: TextCapitalization.words,
+            style: AppTextStyles.of(context).callout,
             decoration: field.copyWith(hintText: 'e.g. MS Computer Science'),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Degree level'),
-          const SizedBox(height: 8),
-          SegmentedButton<DegreeLevel>(
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            segments: [
+          const SizedBox(height: AppSpacing.sm),
+          AppSegmented<DegreeLevel>(
+            segments: {
               for (final d in DegreeLevel.values)
-                ButtonSegment(
-                  value: d,
-                  label: Text(d == DegreeLevel.certificate ? 'Certificate' : d.label),
-                ),
-            ],
-            selected: {?_degree},
-            onSelectionChanged: (s) => setState(() => _degree = s.firstOrNull),
+                d: d == DegreeLevel.certificate ? 'Certificate' : d.label,
+            },
+            selected: _degree,
+            onChanged: (d) => setState(() => _degree = d),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Enrollment'),
-          const SizedBox(height: 8),
-          SegmentedButton<Enrollment>(
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            segments: [
-              for (final e in Enrollment.values) ButtonSegment(value: e, label: Text(e.label)),
-            ],
-            selected: {?_enrollment},
-            onSelectionChanged: (s) => setState(() => _enrollment = s.firstOrNull),
+          const SizedBox(height: AppSpacing.sm),
+          AppSegmented<Enrollment>(
+            segments: {for (final e in Enrollment.values) e: e.label},
+            selected: _enrollment,
+            onChanged: (e) => setState(() => _enrollment = e),
           ),
-          const SizedBox(height: 32),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          const SizedBox(height: AppSpacing.xxl),
+          AppFilledButton(label: 'Save', onTap: _save),
         ],
       ),
     );

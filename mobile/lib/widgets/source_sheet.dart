@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/ask_response.dart';
+import '../theme/app_theme.dart';
 
 /// Bottom sheet with the full details of one [n] citation.
 void showSourceSheet(BuildContext context, Citation c) {
@@ -9,27 +10,27 @@ void showSourceSheet(BuildContext context, Citation c) {
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) {
-      final text = Theme.of(context).textTheme;
-      final scheme = Theme.of(context).colorScheme;
+      final colors = AppColors.of(context);
+      final styles = AppTextStyles.of(context);
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Source [${c.n}]', style: text.labelLarge?.copyWith(color: scheme.primary)),
-              const SizedBox(height: 6),
-              Text(c.label, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 20),
+              Text('Source [${c.n}]', style: styles.sectionLabel.copyWith(color: colors.accent)),
+              const SizedBox(height: AppSpacing.xs + 2),
+              Text(c.label, style: styles.title),
+              const SizedBox(height: AppSpacing.page),
               _Detail(label: 'Section', value: c.section),
               if (c.pages.isNotEmpty) _Detail(label: 'Page', value: c.pages),
-              _Detail(label: 'Document', value: 'NAU Academic Catalog 2026–27'),
+              const _Detail(label: 'Document', value: 'NAU Academic Catalog 2026–27'),
               if (c.chunkId != null) _Detail(label: 'Passage ID', value: c.chunkId!),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'Look up this section and page in the official catalog to read the full policy.',
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                style: styles.caption,
               ),
             ],
           ),
@@ -47,16 +48,15 @@ class _Detail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final styles = AppTextStyles.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md + 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: text.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(label, style: styles.caption),
           const SizedBox(height: 2),
-          SelectableText(value, style: text.bodyLarge),
+          SelectableText(value, style: styles.callout),
         ],
       ),
     );

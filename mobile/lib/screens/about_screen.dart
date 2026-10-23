@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../services/api_client.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_card.dart';
 import '../widgets/section_label.dart';
+import '../widgets/settings_group.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -29,130 +33,117 @@ class _AboutScreenState extends State<AboutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('About', style: TextStyle(fontWeight: FontWeight.w700))),
+      appBar: AppBar(toolbarHeight: 44),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        // Bottom inset clears the floating tab bar
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          0,
+          AppSpacing.page,
+          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1F3A68), Color(0xFF345681)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Color(0x33FFFFFF),
-                  child: Icon(Icons.school_outlined, color: Colors.white, size: 28),
-                ),
-                SizedBox(height: 20),
-                Text(
-                  'NAU Graduate\nPolicy Assistant',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Answers from the NAU Academic Catalog 2026–27, with sources.',
-                  style: TextStyle(color: Color(0xFFDDE6F3), height: 1.4),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          const SectionLabel('Status'),
-          const SizedBox(height: 10),
-          Card(
-            child: ListTile(
-              leading: _StatusDot(ok: _serverOk),
-              title: Text(switch (_serverOk) {
-                null => 'Checking server…',
-                true => 'Server connected',
-                false => "Can't reach server",
-              }),
-              subtitle: Text(_api.baseUrl),
-              trailing: IconButton(
-                tooltip: 'Check again',
-                onPressed: _serverOk == null ? null : _checkServer,
-                icon: const Icon(Icons.refresh),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          const SectionLabel('How answers work'),
-          const SizedBox(height: 10),
-          const Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.manage_search),
-                  title: Text('Searches the catalog'),
-                  subtitle: Text('Your question is matched against passages from the official catalog.'),
-                ),
-                Divider(height: 1, indent: 56, endIndent: 16),
-                ListTile(
-                  leading: Icon(Icons.format_quote_outlined),
-                  title: Text('Cites its sources'),
-                  subtitle: Text('Every answer lists its [n] sources. Tap one to see the section and page.'),
-                ),
-                Divider(height: 1, indent: 56, endIndent: 16),
-                ListTile(
-                  leading: Icon(Icons.search_off),
-                  title: Text("Says when it can't find it"),
-                  subtitle: Text("If the catalog doesn't cover your question, it tells you instead of guessing."),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          const SectionLabel('Appearance'),
-          const SizedBox(height: 10),
-          Card(
-            child: ValueListenableBuilder(
-              valueListenable: themeMode,
-              builder: (context, mode, _) => ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Theme'),
-                subtitle: Text(_themeLabel(mode)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _chooseTheme(context, mode),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(14),
-            ),
+          Text('About', style: styles.pageTitle),
+          const SizedBox(height: AppSpacing.lg),
+          AppCard(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, size: 18, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 10),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: colors.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.small),
+                  ),
+                  child: Icon(Icons.school_outlined, color: colors.accent),
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    'Not official advice. Confirm important decisions with the Graduate College '
-                    'or your academic advisor.',
-                    style: text.bodySmall?.copyWith(height: 1.4, color: scheme.onSurfaceVariant),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('NAU Graduate Policy Assistant', style: styles.title),
+                      const SizedBox(height: 2),
+                      Text('Answers from the NAU Academic Catalog 2026–27, with sources.',
+                          style: styles.caption),
+                    ],
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionLabel('Status'),
+          const SizedBox(height: AppSpacing.sm),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                leading: _StatusDot(ok: _serverOk),
+                title: switch (_serverOk) {
+                  null => 'Checking server…',
+                  true => 'Server connected',
+                  false => "Can't reach server",
+                },
+                subtitle: _api.baseUrl,
+                trailing: AppIconButton(
+                  tooltip: 'Check again',
+                  size: 36,
+                  color: colors.accent,
+                  onTap: _serverOk == null ? null : _checkServer,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionLabel('How answers work'),
+          const SizedBox(height: AppSpacing.sm),
+          const SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.manage_search,
+                title: 'Searches the catalog',
+                subtitle: 'Your question is matched against passages from the official catalog.',
+              ),
+              SettingsRow(
+                icon: Icons.format_quote_outlined,
+                title: 'Cites its sources',
+                subtitle: 'Every answer lists its [n] sources. Tap one to see the section and page.',
+              ),
+              SettingsRow(
+                icon: Icons.search_off,
+                title: "Says when it can't find it",
+                subtitle: "If the catalog doesn't cover your question, it tells you instead of guessing.",
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionLabel('Appearance'),
+          const SizedBox(height: AppSpacing.sm),
+          ValueListenableBuilder(
+            valueListenable: themeMode,
+            builder: (context, mode, _) => SettingsGroup(
+              children: [
+                SettingsRow(
+                  icon: Icons.palette_outlined,
+                  title: 'Theme',
+                  value: _themeLabel(mode),
+                  onTap: () => _chooseTheme(context, mode),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Text(
+              'Not official advice. Confirm important decisions with the Graduate College '
+              'or your academic advisor.',
+              style: styles.caption.copyWith(height: 1.4),
             ),
           ),
         ],
@@ -169,17 +160,24 @@ class _AboutScreenState extends State<AboutScreen> {
   Future<void> _chooseTheme(BuildContext context, ThemeMode current) async {
     final picked = await showModalBottomSheet<ThemeMode>(
       context: context,
+      showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final mode in ThemeMode.values)
-              ListTile(
-                title: Text(_themeLabel(mode)),
-                trailing: mode == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(context, mode),
-              ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.lg),
+          child: SettingsGroup(
+            dividerIndent: AppSpacing.lg,
+            children: [
+              for (final mode in ThemeMode.values)
+                SettingsRow(
+                  title: _themeLabel(mode),
+                  // A check marks the current mode; an empty box keeps rows the same height
+                  trailing: mode == current
+                      ? Icon(Icons.check, size: 20, color: AppColors.of(context).accent)
+                      : const SizedBox(width: 20, height: 20),
+                  onTap: () => Navigator.pop(context, mode),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -198,9 +196,11 @@ class _StatusDot extends StatelessWidget {
       return const SizedBox(
           width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
     }
+    final colors = AppColors.of(context);
     return Icon(
       ok! ? Icons.check_circle : Icons.error,
-      color: ok! ? const Color(0xFF2E7D32) : Theme.of(context).colorScheme.error,
+      size: 22,
+      color: ok! ? colors.accent : colors.danger,
     );
   }
 }
