@@ -37,4 +37,16 @@ class ApiClient {
     final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     return AskResponse.fromJson(json);
   }
+
+  /// True when GET /health answers {"status": "ok"}; never throws.
+  Future<bool> health() async {
+    try {
+      final res =
+          await http.get(Uri.parse('$baseUrl/health')).timeout(const Duration(seconds: 5));
+      if (res.statusCode != 200) return false;
+      return (jsonDecode(res.body) as Map<String, dynamic>)['status'] == 'ok';
+    } catch (_) {
+      return false;
+    }
+  }
 }

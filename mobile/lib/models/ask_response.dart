@@ -1,14 +1,16 @@
 class Citation {
-  const Citation({required this.n, required this.section, required this.pages});
+  const Citation({required this.n, required this.section, required this.pages, this.chunkId});
 
   final int n;
   final String section;
   final String pages;
+  final String? chunkId;
 
   factory Citation.fromJson(Map<String, dynamic> json) => Citation(
         n: json['n'] as int,
         section: json['section'] as String,
         pages: json['pages'] as String,
+        chunkId: json['chunk_id'] as String?,
       );
 
   /// "1 Graduate Academic Calendar — Fall 2026 (...) — Fall 1 session (...)"
