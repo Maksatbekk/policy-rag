@@ -1,6 +1,6 @@
 import re
-import anthropic
-from rag.config import ANTHROPIC_API_KEY, LLM_MODEL
+import time
+from rag import llm
 from rag.index import hybrid_search
 
 TOP_K = 5
@@ -21,7 +21,6 @@ Rules:
 - Write plain text only: no markdown, no bold or headings. For lists, start each line with "- ".
 - Be concise: 2-5 sentences, plain language."""
 
-_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
 
 def format_passages(hits):
@@ -44,14 +43,11 @@ def answer(question):
     if top_score < MIN_SCORE:
         return refusal("low_retrieval_score", top_score, hits)
 
-    msg = _client.messages.create(
-        model=LLM_MODEL,
-        max_tokens=500,
-        system=SYSTEM,
-        messages=[{"role": "user",
-                   "content": f"Passages:\n\n{format_passages(hits)}\n\nQuestion: {question}"}],
-    )
-    text = msg.content[0].text.strip()
+    t0 = time.perf_counter()
+    text = llm.generate(
+        SYSTEM, f"Passages:\n\n{format_passages(hits)}\n\nQuestion: {question}"
+    ).strip()
+    llm_seconds = round(time.perf_counter() - t0, 2)
 
     # Refusal layer 2: the LLM found nothing relevant in the passages
     if text.startswith("NOT_FOUND"):
@@ -61,4 +57,5 @@ def answer(question):
     citations = [{"n": n, "section": hits[n - 1]["section"], "pages": hits[n - 1]["pages"],
                   "chunk_id": hits[n - 1]["chunk_id"]} for n in used]
     return {"answer": text, "refused": False, "reason": None,
-            "top_score": top_score, "citations": citations, "retrieved": hits}
+            "top_score": top_score, "citations": citations, "retrieved": hits,
+            "model": llm.model_name(), "llm_seconds": llm_seconds}

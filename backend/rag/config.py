@@ -14,7 +14,12 @@ RAW_DIR = REPO_ROOT / "data" / "raw"
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 
 # Secrets (crash immediately with a clear error if missing)
-ANTHROPIC_API_KEY = os.environ["ANTHROPIC_API_KEY"]
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")  # only required when LLM_PROVIDER=claude
+
+# Which LLM writes the answers: "claude" (hosted API) or "ollama" (self-hosted, local)
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "claude")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 
 # Models
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"

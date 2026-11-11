@@ -15,3 +15,5 @@ else:
     print("\nSources:")
     for c in r["citations"]:
         print(f"  [{c['n']}] NAU Catalog \u00a7{c['section']}, p.{c['pages']}")
+if "model" in r:
+    print(f"\n(model: {r['model']}, LLM time: {r['llm_seconds']}s)")
