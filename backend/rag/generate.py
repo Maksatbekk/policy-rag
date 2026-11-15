@@ -1,6 +1,6 @@
 import re
 import time
-from rag import llm
+from rag import llm, safeguard
 from rag.index import hybrid_search
 
 TOP_K = 5
@@ -22,7 +22,6 @@ Rules:
 - Be concise: 2-5 sentences, plain language."""
 
 
-
 def format_passages(hits):
     return "\n\n".join(
         f"[{i}] (Section {h['section']}, p.{h['pages']})\n{h['text']}"
@@ -30,9 +29,15 @@ def format_passages(hits):
     )
 
 
-def refusal(reason, top_score, hits):
+def refusal(reason, top_score, hits, extra=None):
     return {"answer": REFUSAL, "refused": True, "reason": reason,
-            "top_score": top_score, "citations": [], "retrieved": hits}
+            "top_score": top_score, "citations": [], "retrieved": hits, **(extra or {})}
+
+
+def cite(text, context):
+    used = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(context)})
+    return [{"n": n, "section": context[n - 1]["section"], "pages": context[n - 1]["pages"],
+             "chunk_id": context[n - 1]["chunk_id"]} for n in used]
 
 
 def answer(question):
@@ -43,19 +48,31 @@ def answer(question):
     if top_score < MIN_SCORE:
         return refusal("low_retrieval_score", top_score, hits)
 
+    # Safeguard 1: calendar questions get only the matching, session-labeled lines
+    facts = safeguard.calendar_facts(question, hits)
+    context = facts if facts else hits
+
     t0 = time.perf_counter()
     text = llm.generate(
-        SYSTEM, f"Passages:\n\n{format_passages(hits)}\n\nQuestion: {question}"
+        SYSTEM, f"Passages:\n\n{format_passages(context)}\n\nQuestion: {question}"
     ).strip()
-    llm_seconds = round(time.perf_counter() - t0, 2)
+    meta = {"model": llm.model_name(), "llm_seconds": round(time.perf_counter() - t0, 2),
+            "calendar_mode": bool(facts), "safeguard": "passed", "problems": []}
 
-    # Refusal layer 2: the LLM found nothing relevant in the passages
-    if text.startswith("NOT_FOUND"):
-        return refusal("not_in_passages", top_score, hits)
+    # Refusal layer 2: the LLM found nothing relevant (exact format, or in its own words)
+    if text.startswith("NOT_FOUND") or safeguard.only_says_not_covered(text):
+        return refusal("not_in_passages", top_score, hits, meta)
 
-    used = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(hits)})
-    citations = [{"n": n, "section": hits[n - 1]["section"], "pages": hits[n - 1]["pages"],
-                  "chunk_id": hits[n - 1]["chunk_id"]} for n in used]
-    return {"answer": text, "refused": False, "reason": None,
-            "top_score": top_score, "citations": citations, "retrieved": hits,
-            "model": llm.model_name(), "llm_seconds": llm_seconds}
+    # Safeguard 2: every date must match the source it cites
+    problems = safeguard.date_problems(question, text, context)
+    if problems:
+        meta.update(problems=problems)
+        if facts:
+            meta["safeguard"] = "fallback_to_catalog_lines"
+            text = safeguard.fallback_answer(facts)
+        else:
+            meta["safeguard"] = "refused_unverified_date"
+            return refusal("unverified_date", top_score, hits, meta)
+
+    return {"answer": text, "refused": False, "reason": None, "top_score": top_score,
+            "citations": cite(text, context), "retrieved": hits, **meta}

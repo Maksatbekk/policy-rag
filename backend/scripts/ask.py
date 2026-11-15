@@ -17,3 +17,7 @@ else:
         print(f"  [{c['n']}] NAU Catalog \u00a7{c['section']}, p.{c['pages']}")
 if "model" in r:
     print(f"\n(model: {r['model']}, LLM time: {r['llm_seconds']}s)")
+if r.get("calendar_mode"):
+    print("(calendar question: the model saw only the matching calendar lines)")
+if r.get("problems"):
+    print(f"(safeguard: {r['safeguard']} -> {r['problems']})")

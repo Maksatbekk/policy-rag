@@ -1,0 +1,107 @@
+
+Q: What is the last day to drop a class with a W this fall?
+
+Retrieved:
+  [1] 0.622  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 1 session (August 19 - October 9)  (p.11)
+  [2] 0.597  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 2 session (October 14- December 4)  (p.11, 12)
+  [3] 0.590  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — full-semester courses  (p.10)
+  [4] 0.611  1 Graduate Academic Calendar — Winter Mini Session (December 14 - January 8)  (p.18)
+  [5] 0.566  1 Graduate Academic Calendar — Spring 2027 (January 13- May 7) — Spring 2 session (March 17 - May 7)  (p.14, 15)
+
+A: The last day to drop a class with a "W" varies by session:
+
+- For the Fall 1 session (August 19 - October 9), it is September 18 [1].
+- For the Fall 2 session (October 14 - December 4), it is November 6 [2].
+- For full-semester courses, it is October 23 [3].
+
+Sources:
+  [1] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 1 session (August 19 - October 9), p.11
+  [2] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 2 session (October 14- December 4), p.11, 12
+  [3] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — full-semester courses, p.10
+
+(model: qwen2.5:7b, LLM time: 8.54s)
+(calendar question: the model saw only the matching calendar lines)
+
+Q: Does NAU give graduate students a discount on parking permits?
+
+Retrieved:
+  [1] 0.439  3.3 Admission Categories  (p.31)
+  [2] 0.408  5.1.13 Graduation Policy  (p.64)
+  [3] 0.417  3.4 Distance Education  (p.34, 35)
+  [4] 0.394  5.1.12 Undergraduate Enrollment in Graduate Courses  (p.63)
+  [5] 0.366  2.4 Physical Facilities  (p.22)
+
+A: I couldn't find this in the NAU catalog, so I can't answer reliably. Please check with the Registrar's Office.
+
+(refused: not_in_passages, top score 0.439)
+
+(model: qwen2.5:7b, LLM time: 3.18s)
+
+Q: How many credits do graduate students need to be full-time?
+
+Retrieved:
+  [1] 0.699  5.1.5 Course Load  (p.61)
+  [2] 0.627  4.6 Financial Aid Satisfactory Academic Progress Policy  (p.55, 56)
+  [3] 0.704  5.1.12 Undergraduate Enrollment in Graduate Courses  (p.63)
+  [4] 0.650  5.3.1 Satisfactory Progress  (p.78)
+  [5] 0.571  5.1.5 Course Load  (p.61)
+
+A: Graduate students should enroll in 9 credit hours to maintain full-time status during Fall and Spring semesters. [5]
+
+Sources:
+  [5] NAU Catalog §5.1.5 Course Load, p.61
+
+(model: qwen2.5:7b, LLM time: 4.32s)
+
+Q: What is the last day to drop a class with a W this fall?
+
+Retrieved:
+  [1] 0.622  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 1 session (August 19 - October 9)  (p.11)
+  [2] 0.597  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 2 session (October 14- December 4)  (p.11, 12)
+  [3] 0.590  1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — full-semester courses  (p.10)
+  [4] 0.611  1 Graduate Academic Calendar — Winter Mini Session (December 14 - January 8)  (p.18)
+  [5] 0.566  1 Graduate Academic Calendar — Spring 2027 (January 13- May 7) — Spring 2 session (March 17 - May 7)  (p.14, 15)
+
+A: The last day to drop a class with a "W" varies by session:
+- For the Fall 1 session (August 19 - October 9), it is September 18 [1].
+- For the Fall 2 session (October 14 - December 4), it is November 6 [2].
+- For full-semester courses, it is October 23 [3].
+
+Sources:
+  [1] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 1 session (August 19 - October 9), p.11
+  [2] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — Fall 2 session (October 14- December 4), p.11, 12
+  [3] NAU Catalog §1 Graduate Academic Calendar — Fall 2026 (August 19 - December 4) — full-semester courses, p.10
+
+(model: qwen2.5:14b, LLM time: 13.32s)
+(calendar question: the model saw only the matching calendar lines)
+
+Q: Does NAU give graduate students a discount on parking permits?
+
+Retrieved:
+  [1] 0.439  3.3 Admission Categories  (p.31)
+  [2] 0.408  5.1.13 Graduation Policy  (p.64)
+  [3] 0.417  3.4 Distance Education  (p.34, 35)
+  [4] 0.394  5.1.12 Undergraduate Enrollment in Graduate Courses  (p.63)
+  [5] 0.366  2.4 Physical Facilities  (p.22)
+
+A: I couldn't find this in the NAU catalog, so I can't answer reliably. Please check with the Registrar's Office.
+
+(refused: not_in_passages, top score 0.439)
+
+(model: qwen2.5:14b, LLM time: 6.68s)
+
+Q: How many credits do graduate students need to be full-time?
+
+Retrieved:
+  [1] 0.699  5.1.5 Course Load  (p.61)
+  [2] 0.627  4.6 Financial Aid Satisfactory Academic Progress Policy  (p.55, 56)
+  [3] 0.704  5.1.12 Undergraduate Enrollment in Graduate Courses  (p.63)
+  [4] 0.650  5.3.1 Satisfactory Progress  (p.78)
+  [5] 0.571  5.1.5 Course Load  (p.61)
+
+A: Graduate students need to enroll in 9 credit hours to maintain full-time status during Fall and Spring semesters [5].
+
+Sources:
+  [5] NAU Catalog §5.1.5 Course Load, p.61
+
+(model: qwen2.5:14b, LLM time: 8.69s)
