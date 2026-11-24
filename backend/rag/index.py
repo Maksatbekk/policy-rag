@@ -57,7 +57,12 @@ def search(query, k=5):
 
 # ---------- Hybrid search: dense (embeddings) + sparse (BM25 keywords) ----------
 import re
+import snowballstemmer
 from rank_bm25 import BM25Okapi
+
+# Stemming maps word forms to one root ("auditing", "audited" -> "audit") so a question
+# and the catalog match even when they use different forms of the same word.
+_stemmer = snowballstemmer.stemmer("english")
 
 STOPWORDS = {"the", "a", "an", "of", "to", "in", "for", "and", "or", "is", "are", "do", "does",
              "i", "my", "me", "can", "what", "how", "if", "be", "on", "with", "at", "by", "it",
@@ -68,7 +73,9 @@ _bm25, _chunks = None, None
 def tokenize(text):
     tokens = re.findall(r"[a-z0-9]+(?:\.[0-9]+)?", text.lower())
     tokens = [re.sub(r"\.0+$", "", t) for t in tokens]  # "3.00" and "3.0" -> "3"
-    return [t for t in tokens if t not in STOPWORDS]
+    # Numbers ("3", "5.1") are kept as-is; only words are stemmed
+    return [t if re.search(r"\d", t) else _stemmer.stemWord(t)
+            for t in tokens if t not in STOPWORDS]
 
 
 def get_bm25():
