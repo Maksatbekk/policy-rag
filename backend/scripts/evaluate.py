@@ -41,6 +41,10 @@ if problems:
         print(f"\n{r['id']} [{r['outcome']}] {r['question']}")
         print(f"  expected: {r['expected']}")
         print(f"  answer:   {r['answer'][:300]}")
+        if r["refused"]:
+            print(f"  reason:   {r['reason']}  top_score={r['top_score']:.3f}  problems={r['problems']}")
+            if r.get("raw_answer"):
+                print(f"  raw:      {r['raw_answer'][:300]}")
         if r.get("missing_facts") or r.get("forbidden_facts"):
             print(f"  missing: {r.get('missing_facts')}  forbidden: {r.get('forbidden_facts')}")
 

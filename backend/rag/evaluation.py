@@ -33,6 +33,7 @@ def score(item, result, groups):
            "expected": item["expected"], "answer": result["answer"], "refused": result["refused"],
            "reason": result.get("reason"), "llm_seconds": result.get("llm_seconds"),
            "safeguard": result.get("safeguard"), "problems": result.get("problems", []),
+           "raw_answer": result.get("raw_answer"), "top_score": result.get("top_score"),
            "retrieved": [h["chunk_id"] for h in result["retrieved"]]}
 
     if item["type"] == "unanswerable":

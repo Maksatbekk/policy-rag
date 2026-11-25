@@ -61,7 +61,8 @@ def answer(question):
 
     # Refusal layer 2: the LLM found nothing relevant (exact format, or in its own words)
     if text.startswith("NOT_FOUND") or safeguard.only_says_not_covered(text):
-        return refusal("not_in_passages", top_score, hits, meta)
+        # keep the model's own words so a refusal can be checked by hand
+        return refusal("not_in_passages", top_score, hits, {**meta, "raw_answer": text})
 
     # Safeguard 2: every date must match the source it cites
     problems = safeguard.date_problems(question, text, context)
@@ -72,7 +73,7 @@ def answer(question):
             text = safeguard.fallback_answer(facts)
         else:
             meta["safeguard"] = "refused_unverified_date"
-            return refusal("unverified_date", top_score, hits, meta)
+            return refusal("unverified_date", top_score, hits, {**meta, "raw_answer": text})
 
     return {"answer": text, "refused": False, "reason": None, "top_score": top_score,
             "citations": cite(text, context), "retrieved": hits, **meta}

@@ -14,6 +14,7 @@ def _claude(system, user):
     msg = _clients["claude"].messages.create(
         model=LLM_MODEL,
         max_tokens=MAX_TOKENS,
+        temperature=0,  # same as Ollama: repeatable answers for evaluation
         system=system,
         messages=[{"role": "user", "content": user}],
     )
