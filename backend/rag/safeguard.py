@@ -122,7 +122,11 @@ def date_problems(question, answer, context):
             continue
         cited = [int(n) for n in re.findall(r"\[(\d+)\]", unit) if 1 <= int(n) <= len(context)]
         if not cited:
-            problems.append(f"uncited date: {unit.strip()[:80]}")
+            # A session's date range quoted as its name ("Spring 2 session (March 17 - May 7)")
+            # comes from a section title and is not a deadline; any other uncited date is a problem.
+            title_dates = {t for c in context for t in find_dates(c["section"])}
+            if not all(d in title_dates for d in dates):
+                problems.append(f"uncited date: {unit.strip()[:80]}")
             continue
         sources = [context[n - 1] for n in cited]
 

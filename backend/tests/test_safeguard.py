@@ -70,3 +70,24 @@ def test_policy_question_about_installments_skips_calendar_mode():
 
 def test_date_question_about_installments_uses_calendar_mode():
     assert sg.calendar_facts("When is the third installment due for the payment plan?", INSTALLMENTS)
+
+
+SPRING = "1 Graduate Academic Calendar — Spring 2027 (January 13- May 7) — "
+SPRING_HITS = [
+    {"section": SPRING + "full-semester courses", "pages": "12", "chunk_id": "s1",
+     "text": "March 8 - March 12 Spring Break\nMarch 26 Last day to drop a course or withdraw with a “W”"},
+    {"section": SPRING + "Spring 2 session (March 17 - May 7)", "pages": "14", "chunk_id": "s2",
+     "text": "March 17 First day of classes"},
+]
+
+
+def test_uncited_session_range_from_title_is_allowed():
+    # Real Haiku answer on the Nov 24 draft set (d46), refused before this fix
+    answer = ("Spring break for Spring 2027 (full-semester courses) is March 8 - March 12 [1]. The catalog "
+              "passages do not specify whether spring break dates differ for the Spring 2 session (March 17 - May 7).")
+    assert sg.date_problems("When is spring break in 2027?", answer, SPRING_HITS) == []
+
+
+def test_uncited_deadline_is_still_caught():
+    answer = "Spring break is March 8 - March 12 [1]. The last day to drop with a W is March 26."
+    assert sg.date_problems("When is spring break in 2027?", answer, SPRING_HITS)
