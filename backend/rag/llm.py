@@ -14,7 +14,10 @@ def _claude(system, user):
     msg = _clients["claude"].messages.create(
         model=LLM_MODEL,
         max_tokens=MAX_TOKENS,
-        temperature=0,  # same as Ollama: repeatable answers for evaluation
+        # Same as Ollama: temperature 0 for repeatable answers. SDK v1 removed `temperature` from
+        # the method signature; the migration guide says to pass it via extra_body for older
+        # models such as Haiku 4.5, which still honour it.
+        extra_body={"temperature": 0},
         system=system,
         messages=[{"role": "user", "content": user}],
     )
