@@ -57,3 +57,16 @@ def test_not_covered_answer_counts_as_refusal():
         "The catalog passages do not specify any discount on parking permits for graduate students. [5]")
     assert not sg.only_says_not_covered(
         "Graduate students need 9 credit hours [5]. The passages do not specify the summer load.")
+
+
+INSTALLMENTS = [{**FULL, "chunk_id": f"i{n}", "text": f"{m} {n} installment is due for payment plan enrolled students"}
+                for n, m in [("Second", "September 17"), ("Third", "October 15"), ("Fourth", "November 16")]]
+
+
+def test_policy_question_about_installments_skips_calendar_mode():
+    # Found on the Nov 24 draft set (d05): the late-fee policy was dropped for installment dates
+    assert sg.calendar_facts("What happens if I miss a payment plan installment?", INSTALLMENTS) is None
+
+
+def test_date_question_about_installments_uses_calendar_mode():
+    assert sg.calendar_facts("When is the third installment due for the payment plan?", INSTALLMENTS)

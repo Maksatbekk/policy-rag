@@ -23,6 +23,8 @@ NOT_COVERED_RE = re.compile(
     r"\b(do(?:es)?\s+not|don't|doesn't)\s+(specify|mention|contain|include|provide|address|cover|state)\b"
     r"|\bno\s+(information|mention|details?)\b"
     r"|\bnot\s+(mentioned|specified|covered|stated|addressed)\b", re.I)
+DATE_QUESTION_RE = re.compile(
+    r"\b(when|deadlines?|dates?|last day|first day|due|what day|until|how long until)\b", re.I)
 STOPWORDS = {"the", "a", "an", "of", "to", "in", "for", "and", "or", "is", "are", "do", "does",
              "i", "my", "me", "can", "what", "how", "if", "be", "on", "with", "at", "by", "it",
              "this", "that", "many", "much", "need", "will", "should", "there", "when", "which"}
@@ -63,6 +65,11 @@ def session_label(section):
 
 def calendar_facts(question, hits):
     """Return the calendar lines that match the question, or None if this is not a calendar question."""
+    # Only questions that ask for a date go to calendar mode. Without this, "What happens if I miss
+    # a payment plan installment?" matched the installment due dates, and the policy text that
+    # answers it (the $100 late fee) was thrown away.
+    if not DATE_QUESTION_RE.search(question):
+        return None
     cal_hits = [h for h in hits if h["section"].startswith(CALENDAR_PREFIX)]
     if len(cal_hits) < 3:
         return None
