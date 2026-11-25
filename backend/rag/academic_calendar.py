@@ -10,6 +10,7 @@ WINTER_RE = re.compile(r"^Winter Mini Session\s*(.*)$")
 SESSION_RE = re.compile(rf"^(Fall|Spring|Summer)\s+(\d)\s+((?:{MONTHS}).*)$")
 WEEKS_RE = re.compile(r"^(?:\d+(?:st|nd|rd|th)\s+)?\d+\s+Week Session$")
 EVENT_RE = re.compile(rf"^(?:{MONTHS})\b")
+RANGE_ONLY_RE = re.compile(rf"^(?:{MONTHS})\s+\d{{1,2}}\s*[\u2013-]\s*(?:{MONTHS})\s+\d{{1,2}}$")
 
 
 def parse_calendar(pages, pdf_pages):
@@ -94,7 +95,9 @@ def build_calendar_chunks(pages, blocks, include=("Graduate",)):
         part = []
         for ev in g["events"] + [None]:  # None = end marker
             if ev is None or (part and len(" ".join(part + [ev]).split()) > MAX_WORDS):
-                if part:
+                # Skip a term header whose only line is its date range ("May 17 - June 25"): it has no
+                # events, but its "2027" title pulled it into the top 5 and pushed real chunks out.
+                if part and not (len(part) == 1 and RANGE_ONLY_RE.match(part[0])):
                     text = "\n".join(part)
                     chunks.append({"doc_id": doc_id, "section": f"1 {lab}", "pages": g["pages"],
                                    "pdf_page": None, "words": len(text.split()),
