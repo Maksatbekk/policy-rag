@@ -76,7 +76,7 @@ LLM_PROVIDER=ollama OLLAMA_MODEL=qwen2.5:14b python -m scripts.evaluate full.jso
 
 | | Claude Haiku 4.5 | Qwen 2.5 14B |
 |---|---|---|
-| Correct answers (after manual review) | 62/63 (98.4%) | 59/63 (93.7%) |
+| Correct answers (after manual review) | 62/63 (98.4%) | 60/63 (95.2%) |
 | Wrong facts stated | 0 | 1 |
 | Unanswerable questions handled safely | 13/13 | 13/13 |
 | Recall@5 / MRR | 0.984 / 0.751 | same retrieval |
