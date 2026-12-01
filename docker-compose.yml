@@ -1,0 +1,34 @@
+# Run the backend:        docker compose up --build
+# Secrets and the LLM choice come from backend/.env (ANTHROPIC_API_KEY, LLM_PROVIDER, OLLAMA_MODEL).
+#
+# Self-hosted LLM (Ollama):
+#   - On a Mac, run Ollama natively (it uses the Apple GPU); the backend reaches it at
+#     host.docker.internal, which is the default below.
+#   - On a Linux server, run Ollama as a container too:
+#       OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up --build
+#       docker compose exec ollama ollama pull qwen2.5:14b
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file: backend/.env
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama: {}

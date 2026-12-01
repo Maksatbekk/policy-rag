@@ -4,7 +4,8 @@ from rag import llm, safeguard
 from rag.index import hybrid_search
 
 TOP_K = 5
-MIN_SCORE = 0.35  # placeholder: will be tuned on the evaluation set
+MIN_SCORE = 0.25  # set from the 76-question evaluation: lowest answerable top score is 0.292;
+                  # most unanswerable questions score higher and are refused by the LLM check
 REFUSAL = ("I couldn't find this in the NAU catalog, so I can't answer reliably. "
            "Please check with the Registrar's Office.")
 
