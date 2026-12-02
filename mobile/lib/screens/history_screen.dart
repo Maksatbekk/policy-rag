@@ -124,7 +124,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                 ),
                 Text(
-                  'History is kept on this device until you close the app.',
+                  auth.isSignedIn
+                      ? 'History is saved to your account.'
+                      : 'History is kept on this device until you close the app.',
                   textAlign: TextAlign.center,
                   style: styles.caption,
                 ),
@@ -154,6 +156,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (ok == true) {
       chatHistory.clear();
+      auth.clearSavedHistory(); // signed in: also delete it on the server
       _searchController.clear();
       setState(() => _query = '');
     }

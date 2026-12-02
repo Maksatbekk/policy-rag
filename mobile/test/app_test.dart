@@ -27,9 +27,30 @@ const _answer = {
   ],
 };
 
-/// Fake backend: /health is ok; /ask fails while [failAsk] is true.
+/// Accounts on the fake backend: email -> (name, password). Cleared in setUp.
+final _fakeAccounts = <String, ({String name, String password})>{};
+
+http.Response _json(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+
+/// Fake backend: /health is ok; accounts work; /ask fails while [failAsk] is true.
 MockClient _backend({required bool Function() failAsk}) => MockClient((req) async {
       if (req.url.path == '/health') return http.Response('{"status": "ok"}', 200);
+      if (req.url.path.startsWith('/auth/')) {
+        final body = req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
+        final email = (body['email'] as String? ?? '').toLowerCase();
+        if (req.url.path == '/auth/register') {
+          if (_fakeAccounts.containsKey(email)) return _json({'detail': 'exists'}, 409);
+          _fakeAccounts[email] = (name: body['name'] as String, password: body['password'] as String);
+        } else if (req.url.path == '/auth/login') {
+          if (_fakeAccounts[email]?.password != body['password']) return _json({'detail': 'wrong'}, 401);
+        } else {
+          return http.Response('', 204); // logout
+        }
+        final user = {'id': 1, 'email': email, 'name': _fakeAccounts[email]!.name};
+        return _json({'token': 'token-$email', 'user': user}, req.url.path == '/auth/register' ? 201 : 200);
+      }
+      if (req.url.path == '/history') return req.method == 'GET' ? _json([]) : http.Response('', 204);
       if (failAsk()) throw http.ClientException('Connection refused');
       return http.Response.bytes(utf8.encode(jsonEncode(_answer)), 200);
     });
@@ -80,6 +101,7 @@ void main() {
   setUp(() {
     chatHistory.clear();
     auth.reset();
+    _fakeAccounts.clear();
     profile.value = const StudentProfile();
   });
 

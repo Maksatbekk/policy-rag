@@ -162,7 +162,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Log out?'),
         content: const Text('Your profile is cleared from the app until you log in again. '
-            'Your question history stays.'),
+            'Your question history is saved to your account.'),
         actions: [
           AppTextButton(label: 'Cancel', onTap: () => Navigator.pop(context, false)),
           AppTextButton(

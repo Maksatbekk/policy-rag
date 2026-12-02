@@ -32,6 +32,14 @@ class ChatHistory extends ChangeNotifier {
     _entries.clear();
     notifyListeners();
   }
+
+  /// Replaces everything, oldest first (an account's saved history after log in).
+  void replaceAll(Iterable<HistoryEntry> entries) {
+    _entries
+      ..clear()
+      ..addAll(entries);
+    notifyListeners();
+  }
 }
 
 enum DegreeLevel {

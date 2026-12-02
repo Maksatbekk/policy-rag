@@ -34,10 +34,11 @@ separately — do NOT modify backend code from here.
 - lib/models/ — ask_response.dart (AskResponse, Citation + display label),
   chat_message.dart (user / assistant / error message, with retryQuestion)
 - lib/services/api_client.dart — http client: ask() (30s timeout, UTF-8), health()
-- lib/services/auth_service.dart — local stand-in for accounts: the backend has no auth,
-  so register / logIn / logOut keep accounts in memory. Async API so a real backend can
-  replace it without touching screens. Log in restores that account's profile; log out
-  clears it (history stays). Field checks (checkName/Email/Password) shared with forms
+- lib/services/auth_service.dart — accounts on the backend: POST /auth/register, /auth/login,
+  /auth/logout. The session token sits in ApiClient.token (memory only) and is sent with
+  /ask, so the server saves each answer to the account. Log in loads GET /history into
+  chatHistory; log out clears it and the profile. Program/degree are not on the server
+  (kept per account for this run). Field checks shared with forms. Keep the public API
 - lib/theme/ — app_theme.dart (AppColors + AppTextStyles ThemeExtensions, AppFonts,
   AppRadius, AppSpacing, ThemeData), motion.dart (Motion.of(context) durations + curve).
   Look: warm paper background, white cards with a hairline outline (cardBorder), NAU
@@ -84,6 +85,6 @@ separately — do NOT modify backend code from here.
   GlassNavBar); tabs are found by tooltip since the bar has no visible labels.
 
 ## Not done yet
-- Accounts are local only: no backend auth yet, and accounts are lost on close
+- The session token is not persisted: closing the app signs out (history is on the server)
 - History and profile are lost when the app closes; persisting them needs a package
   (e.g. shared_preferences) — ask first

@@ -13,19 +13,25 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl();
+  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? defaultBaseUrl();
 
   final String baseUrl;
 
+  /// Session token of the signed-in user (set by AuthService); null for guests.
+  static String? token;
+
   // iOS simulator shares the Mac's network; the Android emulator reaches the Mac at 10.0.2.2
-  static String _defaultBaseUrl() =>
+  static String defaultBaseUrl() =>
       Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
 
   Future<AskResponse> ask(String question) async {
     final res = await http
         .post(
           Uri.parse('$baseUrl/ask'),
-          headers: {'Content-Type': 'application/json'},
+          headers: {
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
           body: jsonEncode({'question': question}),
         )
         .timeout(const Duration(seconds: 30));

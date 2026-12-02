@@ -16,3 +16,6 @@ data/processed/
 .DS_Store
 .vscode/
 .idea/
+
+# Accounts database (local)
+userdata/

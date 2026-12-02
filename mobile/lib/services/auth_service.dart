@@ -1,6 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show SocketException;
+
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
 import '../app_state.dart';
+import '../models/ask_response.dart';
+import 'api_client.dart';
 
 /// A signed-in user.
 @immutable
@@ -21,22 +28,29 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Local stand-in for an account backend. The backend has no accounts yet, so
-/// accounts live in memory on this device and are gone when the app closes, like
-/// the rest of the app's state. The async API matches what a real backend client
-/// would offer, so the screens won't change when one is added. A real backend must
-/// store passwords hashed on the server, never like this.
+/// Accounts on the backend (POST /auth/register, /auth/login, /auth/logout).
+///
+/// The server hashes passwords with bcrypt and returns a session token. The token is
+/// kept in [ApiClient.token], so every request (including /ask) is sent as that user,
+/// and the server saves each answered question to the account. Signing in loads that
+/// saved history into the History tab; signing out clears it from the app.
+///
+/// The token lives in memory: closing the app signs the user out, and signing in
+/// again brings the history back from the server.
 class AuthService extends ChangeNotifier {
   AuthService(this._profile);
 
   final ValueNotifier<StudentProfile> _profile;
-  final _accounts = <String, _StoredAccount>{}; // by normalized email
+  // Program, degree and enrollment are not stored on the server; keep them per account
+  // for this run of the app so logging back in restores them.
+  final _profiles = <String, StudentProfile>{}; // by normalized email
   Account? _current;
 
   Account? get currentUser => _current;
   bool get isSignedIn => _current != null;
 
   static const minPasswordLength = 8;
+  static const _timeout = Duration(seconds: 15);
 
   // Field checks, shared by the forms (inline errors) and the service itself.
   // Each returns an error message, or null when the value is fine.
@@ -64,59 +78,114 @@ class AuthService extends ChangeNotifier {
   }) async {
     final error = checkName(name) ?? checkEmail(email) ?? checkPassword(password, isNew: true);
     if (error != null) throw AuthException(error);
-    final key = _key(email);
-    if (_accounts.containsKey(key)) {
+    final res = await _send(() => http.post(_url('/auth/register'),
+        headers: _headers,
+        body: jsonEncode({'name': name.trim(), 'email': email.trim(), 'password': password})));
+    if (res.statusCode == 409) {
       throw const AuthException('An account with this email already exists. Log in instead.');
     }
-    final account = Account(name: name.trim(), email: email.trim());
-    _accounts[key] = _StoredAccount(account, password, StudentProfile(name: account.name));
-    _signIn(key);
-    return account;
+    return _signIn(res);
   }
 
   Future<Account> logIn({required String email, required String password}) async {
     final error = checkEmail(email) ?? checkPassword(password);
     if (error != null) throw AuthException(error);
-    final stored = _accounts[_key(email)];
-    if (stored == null || stored.password != password) {
-      throw const AuthException('Email or password is incorrect.');
-    }
-    _signIn(_key(email));
-    return stored.account;
+    final res = await _send(() => http.post(_url('/auth/login'),
+        headers: _headers, body: jsonEncode({'email': email.trim(), 'password': password})));
+    if (res.statusCode == 401) throw const AuthException('Email or password is incorrect.');
+    return _signIn(res);
   }
 
-  /// Keeps the account's profile for the next log in and clears it from the app.
+  /// Signs out on this device right away; tells the server in the background.
   void logOut() {
     final current = _current;
     if (current == null) return;
-    _accounts[_key(current.email)]!.profile = _profile.value;
+    final headers = _headers; // still carries the token
+    _profiles[_key(current.email)] = _profile.value;
     _current = null;
+    ApiClient.token = null;
     _profile.value = const StudentProfile();
+    chatHistory.clear(); // the history belongs to the account; it comes back on log in
     notifyListeners();
+    unawaited(http.post(_url('/auth/logout'), headers: headers).timeout(_timeout).then((_) {},
+        onError: (_) {})); // if the server can't be reached, the session just expires
+  }
+
+  /// Deletes the signed-in user's saved history on the server (the History tab's Clear).
+  Future<void> clearSavedHistory() async {
+    if (!isSignedIn) return;
+    try {
+      await http.delete(_url('/history'), headers: _headers).timeout(_timeout);
+    } catch (_) {
+      // Cleared in the app; the server copy stays until the next try
+    }
   }
 
   /// Forgets every account (tests).
   @visibleForTesting
   void reset() {
-    _accounts.clear();
+    _profiles.clear();
     _current = null;
+    ApiClient.token = null;
     notifyListeners();
   }
 
-  void _signIn(String key) {
-    final stored = _accounts[key]!;
-    _current = stored.account;
-    _profile.value = stored.profile;
+  // ---------- internals ----------
+
+  static Uri _url(String path) => Uri.parse('${ApiClient.defaultBaseUrl()}$path');
+
+  static Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (ApiClient.token != null) 'Authorization': 'Bearer ${ApiClient.token}',
+      };
+
+  /// Runs a request, turning network failures into messages the form can show.
+  static Future<http.Response> _send(Future<http.Response> Function() request) async {
+    try {
+      return await request().timeout(_timeout);
+    } on TimeoutException {
+      throw const AuthException('The server took too long to answer. Try again.');
+    } on SocketException {
+      throw const AuthException("Can't reach the server. Make sure the backend is running.");
+    } on http.ClientException {
+      throw const AuthException("Can't reach the server. Make sure the backend is running.");
+    }
+  }
+
+  static dynamic _json(http.Response res) => jsonDecode(utf8.decode(res.bodyBytes));
+
+  Future<Account> _signIn(http.Response res) async {
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      throw AuthException('Server error (${res.statusCode}). Try again.');
+    }
+    final body = _json(res) as Map<String, dynamic>;
+    final user = body['user'] as Map<String, dynamic>;
+    final email = user['email'] as String;
+    final account = Account(name: (user['name'] as String?) ?? email.split('@').first, email: email);
+
+    ApiClient.token = body['token'] as String;
+    _current = account;
+    _profile.value = _profiles[_key(email)] ?? StudentProfile(name: account.name);
     notifyListeners();
+    await _loadHistory();
+    return account;
+  }
+
+  /// Replaces the History tab with the account's saved questions (oldest first).
+  Future<void> _loadHistory() async {
+    try {
+      final res = await http.get(_url('/history'), headers: _headers).timeout(_timeout);
+      if (res.statusCode != 200) return;
+      final items = (_json(res) as List).cast<Map<String, dynamic>>();
+      chatHistory.replaceAll(items.reversed.map((item) => HistoryEntry(
+            question: item['question'] as String,
+            response: AskResponse.fromJson(item['response'] as Map<String, dynamic>),
+            askedAt: DateTime.parse(item['asked_at'] as String).toLocal(),
+          )));
+    } catch (_) {
+      // Signed in anyway; History shows what this session asks from now on
+    }
   }
 
   static String _key(String email) => email.trim().toLowerCase();
-}
-
-class _StoredAccount {
-  _StoredAccount(this.account, this.password, this.profile);
-
-  final Account account;
-  final String password;
-  StudentProfile profile;
 }
