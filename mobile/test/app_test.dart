@@ -128,7 +128,8 @@ void main() {
       expect(_inChat(find.textContaining('9 credit hours')), findsOneWidget);
       // Source card opens the source sheet
       expect(find.text('p.61'), findsOneWidget);
-      await tester.tap(find.text('NAU Catalog §5.1.5 Course Load'));
+      expect(find.text('§5.1.5 · NAU Catalog'), findsOneWidget);
+      await tester.tap(find.text('Course Load'));
       await tester.pumpAndSettle();
       expect(find.text('Source [2]'), findsOneWidget);
       expect(find.text('nau-catalog-0104'), findsOneWidget);
@@ -149,6 +150,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('9 credit hours'), findsWidgets);
     }, () => _backend(failAsk: () => false));
+  });
+
+  test('source rows show the section name over where it sits', () {
+    const course = Citation(n: 1, section: '5.1.5 Course Load', pages: '61');
+    expect(course.title, 'Course Load');
+    expect(course.subtitle, '§5.1.5 · NAU Catalog');
+
+    const admissions = Citation(n: 2, section: '3 ADMISSIONS', pages: '24');
+    expect(admissions.title, 'Admissions');
+    expect(admissions.subtitle, '§3 · NAU Catalog');
+
+    const calendar = Citation(
+      n: 3,
+      section: '1 Graduate Academic Calendar — Fall 2026 (Aug 19 - Dec 4) — Fall 1 session (Aug 19 - Oct 9)',
+      pages: '11',
+    );
+    expect(calendar.title, 'Fall 2026 · Fall 1 session');
+    expect(calendar.subtitle, 'Graduate Calendar');
   });
 
   testWidgets('a new answer writes itself in word by word, then shows fully', (tester) async {

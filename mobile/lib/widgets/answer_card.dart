@@ -102,12 +102,28 @@ class _AnswerCardState extends State<AnswerCard> with SingleTickerProviderStateM
             ),
             if (widget.citations.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
-              _Rise(shown: _shown(_sourcesStart), child: const SectionLabel('Sources')),
+              _Rise(
+                shown: _shown(_sourcesStart),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Divider(height: 1),
+                    const SizedBox(height: AppSpacing.md),
+                    _SourcesHeader(count: widget.citations.length),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               for (var j = 0; j < widget.citations.length; j++)
                 _Rise(
                   shown: _shown(_sourcesStart + (j + 1) * _rowStagger),
-                  child: _SourceRow(widget.citations[j]),
+                  child: Column(
+                    children: [
+                      // Hairline between rows, lined up with the titles
+                      if (j > 0) const Divider(height: 1, indent: _SourceRow.textIndent),
+                      _SourceRow(widget.citations[j]),
+                    ],
+                  ),
                 ),
             ],
           ],
@@ -206,53 +222,119 @@ class _CitationPill extends StatelessWidget {
   }
 }
 
+/// Book icon, "SOURCES" label and a pill with the number of sources.
+class _SourcesHeader extends StatelessWidget {
+  const _SourcesHeader({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Row(
+      children: [
+        Icon(Icons.menu_book_outlined, size: 16, color: colors.textMuted),
+        const SizedBox(width: AppSpacing.sm),
+        const SectionLabel('Sources'),
+        const SizedBox(width: AppSpacing.sm),
+        _Pill(
+          background: colors.accent.withValues(alpha: 0.12),
+          child: Text('$count',
+              style: AppTextStyles.of(context).micro.copyWith(color: colors.accent)),
+        ),
+      ],
+    );
+  }
+}
+
+/// One source: number badge, section name over where it sits, page pill, chevron.
+/// Tapping opens the source sheet.
 class _SourceRow extends StatelessWidget {
   const _SourceRow(this.citation);
 
   final Citation citation;
 
+  static const _badge = 24.0;
+
+  /// Where the title starts (badge + gap), for the hairlines between rows.
+  static const textIndent = _badge + AppSpacing.md;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final styles = AppTextStyles.of(context);
-    // The page is shown as its own caption, so drop the " · p.N" suffix from the label
-    final title = citation.label.replaceFirst(' · p.${citation.pages}', '');
 
-    return Pressable(
-      onTap: () => showSourceSheet(context, citation),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      label: 'Source ${citation.n}: ${citation.label}',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () => showSourceSheet(context, citation),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md - 2),
+          child: Row(
+            children: [
+              Container(
+                width: _badge,
+                height: _badge,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Text('${citation.n}', style: styles.micro.copyWith(color: colors.accent)),
               ),
-              child: Text(
-                '${citation.n}',
-                style: styles.micro.copyWith(color: colors.accent),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      citation.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: styles.subhead.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(citation.subtitle,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: styles.caption),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: styles.subhead.copyWith(height: 1.3),
-              ),
-            ),
-            if (citation.pages.isNotEmpty) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Text('p.${citation.pages}', style: styles.caption),
+              if (citation.pages.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.sm),
+                _Pill(
+                  border: colors.divider,
+                  child: Text('p.${citation.pages}',
+                      style: styles.footnote.copyWith(color: colors.textMuted)),
+                ),
+              ],
+              const SizedBox(width: AppSpacing.xs),
+              Icon(Icons.chevron_right, size: 18, color: colors.textMuted),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Small capsule around a number or a page.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.child, this.background, this.border});
+
+  final Widget child;
+  final Color? background;
+  final Color? border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm - 1, vertical: 2),
+        decoration: BoxDecoration(
+          color: background,
+          border: border == null ? null : Border.all(color: border!),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: child,
+      );
 }

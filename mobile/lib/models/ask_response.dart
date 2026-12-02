@@ -26,6 +26,38 @@ class Citation {
     }
     return 'NAU Catalog §$section$pageText';
   }
+
+  bool get _isCalendar => section.startsWith('1 Graduate Academic Calendar');
+
+  /// Main line of a source row: the section's name.
+  ///   "5.1.5 Course Load" -> "Course Load", "3 ADMISSIONS" -> "Admissions",
+  ///   calendar sections -> "Fall 2026 · Fall 1 session"
+  String get title {
+    if (_isCalendar) {
+      return section
+          .split(' — ')
+          .skip(1)
+          .map((p) => p.replaceAll(RegExp(r'\s*\(.*?\)'), '').trim())
+          .join(' · ');
+    }
+    final name = RegExp(r'^[\d.]+\s+(.*)$').firstMatch(section)?.group(1) ?? section;
+    return _isAllCaps(name) ? _titleCase(name) : name;
+  }
+
+  /// Second line: where the section sits. "§5.1.5 · NAU Catalog" or "Graduate Calendar".
+  String get subtitle {
+    if (_isCalendar) return 'Graduate Calendar';
+    final number = RegExp(r'^([\d.]+)\s').firstMatch(section)?.group(1);
+    return number == null ? 'NAU Catalog' : '§$number · NAU Catalog';
+  }
+
+  static bool _isAllCaps(String s) => s.length > 3 && s == s.toUpperCase() && s != s.toLowerCase();
+
+  static String _titleCase(String s) => s
+      .toLowerCase()
+      .split(' ')
+      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
 }
 
 class AskResponse {
