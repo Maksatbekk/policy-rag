@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:policy_assistant/app_state.dart';
 import 'package:policy_assistant/main.dart';
 import 'package:policy_assistant/models/ask_response.dart';
+import 'package:policy_assistant/widgets/answer_card.dart';
 import 'package:policy_assistant/widgets/app_buttons.dart';
 import 'package:policy_assistant/widgets/glass_nav_bar.dart';
 import 'package:policy_assistant/widgets/pressable.dart';
@@ -97,6 +98,19 @@ Future<void> _register(WidgetTester tester,
   await tester.pumpAndSettle();
 }
 
+/// Alpha of each word of the answer on the Ask tab, in order.
+List<double> _answerWordAlphas(WidgetTester tester) {
+  final rich = tester.widget<RichText>(find
+      .descendant(of: find.byType(AnswerCard), matching: find.byType(RichText))
+      .first);
+  final spans = <TextSpan>[];
+  rich.text.visitChildren((span) {
+    if (span is TextSpan && span.text != null && span.text!.trim().isNotEmpty) spans.add(span);
+    return true;
+  });
+  return [for (final s in spans) s.style?.color?.a ?? 1];
+}
+
 void main() {
   setUp(() {
     chatHistory.clear();
@@ -134,6 +148,38 @@ void main() {
       await tester.tap(find.text('How many credits do I need to be full-time?').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('9 credit hours'), findsWidgets);
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('a new answer writes itself in word by word, then shows fully', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      await tester.tap(find.text('How many credits do I need to be full-time?'));
+      await tester.pump(); // request sent
+      await tester.pump(); // answer arrives
+      await tester.pump(const Duration(milliseconds: 120));
+
+      final mid = _answerWordAlphas(tester);
+      expect(mid.first, greaterThan(0));
+      expect(mid.last, lessThan(mid.first)); // later words are still fading in
+      expect(mid.last, lessThan(1));
+
+      await tester.pumpAndSettle();
+      expect(_answerWordAlphas(tester).every((a) => a == 1), isTrue);
+      expect(find.text('Sources'.toUpperCase()), findsOneWidget);
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('with reduce motion the answer appears at once', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: PolicyApp(),
+      ));
+      await tester.tap(find.text('How many credits do I need to be full-time?'));
+      await tester.pump();
+      await tester.pump();
+      expect(_answerWordAlphas(tester).every((a) => a == 1), isTrue);
     }, () => _backend(failAsk: () => false));
   });
 

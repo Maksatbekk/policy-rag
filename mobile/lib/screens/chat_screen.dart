@@ -140,10 +140,15 @@ class _ChatScreenState extends State<ChatScreen> {
                     itemBuilder: (context, i) {
                       if (i == _messages.length) return const FadeSlideIn(child: _LoadingCard());
                       final m = _messages[i];
+                      final firstShow = _shown.add(m);
                       return FadeSlideIn(
                         key: ObjectKey(m),
-                        animate: _shown.add(m),
-                        child: ExchangeView(m, onRetry: _loading ? null : () => _retry(m)),
+                        animate: firstShow,
+                        child: ExchangeView(
+                          m,
+                          reveal: firstShow,
+                          onRetry: _loading ? null : () => _retry(m),
+                        ),
                       );
                     },
                   ),

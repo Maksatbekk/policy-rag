@@ -9,9 +9,12 @@ import 'refusal_card.dart';
 
 /// Renders one ChatMessage: the question as a heading, or the matching answer/refusal/error card.
 class ExchangeView extends StatelessWidget {
-  const ExchangeView(this.message, {super.key, this.onRetry});
+  const ExchangeView(this.message, {super.key, this.onRetry, this.reveal = false});
 
   final ChatMessage message;
+
+  /// Play the answer's word-by-word reveal (a newly arrived answer on the Ask tab).
+  final bool reveal;
 
   /// Retry button on error cards.
   final VoidCallback? onRetry;
@@ -26,7 +29,7 @@ class ExchangeView extends StatelessWidget {
           ? ErrorCard(text: m.text, onRetry: onRetry)
           : m.refused
               ? RefusalCard(text: m.text)
-              : AnswerCard(text: m.text, citations: m.citations),
+              : AnswerCard(text: m.text, citations: m.citations, reveal: reveal),
     );
   }
 }

@@ -57,6 +57,9 @@ separately — do NOT modify backend code from here.
 - lib/widgets/
   - exchange_view.dart — renders a ChatMessage: question_heading / answer_card /
     refusal_card (NoticeCard) / error_card; used by Ask and History detail
+  - answer_card.dart — with reveal: true (new answers on Ask only) the words fade in
+    one after another, then the source rows; timing from Motion.reveal/stagger, capped
+    so long answers don't take longer; the card keeps its final size from frame one
   - source_sheet.dart — bottom sheet with a citation's section, page, chunk id
   - glass_nav_bar.dart — floating icon-only "liquid glass" tab bar
   - splash_overlay.dart — launch splash: North American University shield + wordmark animate on AppColors.brand for
