@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import auth
+from app.privacy import redact
 from rag.generate import answer
 from rag.index import get_bm25, get_model
 
@@ -55,7 +56,11 @@ def health():
 
 @app.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest, user=Depends(auth.optional_user)):
-    question = req.question.strip()
+    # Personal details (student IDs, emails, phone numbers...) are removed before the
+    # question is searched, sent to the LLM or saved to history
+    question, removed = redact(req.question.strip())
+    if removed:
+        log.info("Removed personal information from a question: %s", ", ".join(removed))
     try:
         result = AskResponse(**answer(question)).model_dump()
     except Exception as e:
