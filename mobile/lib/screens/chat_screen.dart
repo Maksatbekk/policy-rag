@@ -206,10 +206,44 @@ class _InputBarState extends State<_InputBar> {
     final styles = AppTextStyles.of(context);
     final motion = Motion.of(context);
 
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _field(context, colors, styles, motion),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            AppSpacing.sm,
+          ),
+          child: Text(
+            "Don't include personal information like your student ID.",
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: styles.caption,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _field(
+    BuildContext context,
+    AppColors colors,
+    AppTextStyles styles,
+    Motion motion,
+  ) {
     return AnimatedContainer(
       duration: motion.fast,
       curve: Motion.curve,
-      margin: const EdgeInsets.all(AppSpacing.md),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
         AppSpacing.xs,

@@ -507,8 +507,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byType(GlassNavBar)).height, 0);
       final input = tester.getRect(find.byType(TextField));
-      expect(input.bottom, lessThanOrEqualTo(874 - 336));
-      expect(input.bottom, greaterThan(874 - 336 - 40)); // sits right on the keyboard
+      final note = tester.getRect(find.textContaining('personal information'));
+      expect(note.bottom, lessThanOrEqualTo(874 - 336));
+      expect(note.bottom, greaterThan(874 - 336 - 40)); // privacy note sits right on the keyboard
+      expect(input.bottom, lessThanOrEqualTo(note.top));
+      expect(input.bottom, greaterThan(note.top - 40)); // with the field just above it
     });
   });
 
