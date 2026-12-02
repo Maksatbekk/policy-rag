@@ -15,6 +15,7 @@ import '../widgets/app_card.dart';
 import '../widgets/exchange_view.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/section_label.dart';
 import 'profile_screen.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -34,9 +35,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _loading = false;
 
   static const _suggestions = [
-    'How many credits do I need to be full-time?',
-    'Last day to drop with a W this fall?',
-    'What happens if my GPA drops below 3.0?',
+    (icon: Icons.school_outlined, text: 'How many credits do I need to be full-time?'),
+    (icon: Icons.event_outlined, text: 'Last day to drop with a W this fall?'),
+    (icon: Icons.trending_down, text: 'What happens if my GPA drops below 3.0?'),
   ];
 
   Future<void> _send([String? preset]) async {
@@ -392,15 +393,18 @@ class _LoadingCardState extends State<_LoadingCard> with SingleTickerProviderSta
   }
 }
 
+typedef _Suggestion = ({IconData icon, String text});
+
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.suggestions, required this.onTap});
-  final List<String> suggestions;
+  final List<_Suggestion> suggestions;
   final void Function(String) onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final styles = AppTextStyles.of(context);
+    // Cards come in one after another, each a short beat after the previous
+    final step = Motion.of(context).fast ~/ 2;
     return Align(
       alignment: Alignment.bottomCenter,
       child: SingleChildScrollView(
@@ -422,26 +426,53 @@ class _EmptyState extends StatelessWidget {
             Text('Cited answers from the official NAU catalog.',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: styles.caption),
             const SizedBox(height: AppSpacing.xl),
-            for (final s in suggestions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppCard(
-                  onTap: () => onTap(s),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg, vertical: 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(s, style: styles.callout),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Icon(Icons.arrow_outward, size: 18, color: colors.accent),
-                    ],
-                  ),
+            const SectionLabel('Try asking'),
+            const SizedBox(height: AppSpacing.sm),
+            for (var i = 0; i < suggestions.length; i++)
+              FadeSlideIn(
+                delay: step * (i + 1),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: _SuggestionCard(suggestions[i], onTap: onTap),
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A sample question: topic icon in a soft navy circle, the question, an arrow.
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard(this.suggestion, {required this.onTap});
+
+  final _Suggestion suggestion;
+  final void Function(String) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return AppCard(
+      onTap: () => onTap(suggestion.text),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.lg, AppSpacing.md),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.accent.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(suggestion.icon, size: 18, color: colors.accent),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text(suggestion.text, style: AppTextStyles.of(context).callout)),
+          const SizedBox(width: AppSpacing.md),
+          Icon(Icons.arrow_outward, size: 18, color: colors.accent),
+        ],
       ),
     );
   }

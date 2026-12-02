@@ -49,33 +49,7 @@ class _AboutScreenState extends State<AboutScreen> {
         children: [
           Text('About', style: styles.pageTitle),
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colors.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
-                  child: Icon(Icons.school_outlined, color: colors.accent),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('NAU Graduate Policy Assistant', style: styles.title),
-                      const SizedBox(height: 2),
-                      Text('Answers from the NAU Academic Catalog 2026–27, with sources.',
-                          style: styles.caption),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _Banner(),
           const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Status'),
           const SizedBox(height: AppSpacing.sm),
@@ -102,48 +76,67 @@ class _AboutScreenState extends State<AboutScreen> {
           const SizedBox(height: AppSpacing.xl),
           const SectionLabel('How answers work'),
           const SizedBox(height: AppSpacing.sm),
-          const SettingsGroup(
-            children: [
-              SettingsRow(
-                icon: Icons.manage_search,
-                title: 'Searches the catalog',
-                subtitle: 'Your question is matched against passages from the official catalog.',
-              ),
-              SettingsRow(
-                icon: Icons.format_quote_outlined,
-                title: 'Cites its sources',
-                subtitle: 'Every answer lists its [n] sources. Tap one to see the section and page.',
-              ),
-              SettingsRow(
-                icon: Icons.search_off,
-                title: "Says when it can't find it",
-                subtitle: "If the catalog doesn't cover your question, it tells you instead of guessing.",
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const SectionLabel('Appearance'),
-          const SizedBox(height: AppSpacing.sm),
-          ValueListenableBuilder(
-            valueListenable: themeMode,
-            builder: (context, mode, _) => SettingsGroup(
+          const AppCard(
+            child: Column(
               children: [
-                SettingsRow(
-                  icon: Icons.palette_outlined,
-                  title: 'Theme',
-                  value: _themeLabel(mode),
-                  onTap: () => _chooseTheme(context, mode),
+                _Step(
+                  n: 1,
+                  title: 'Searches the catalog',
+                  text: 'Your question is matched against passages from the official catalog.',
+                ),
+                _Step(
+                  n: 2,
+                  title: 'Cites its sources',
+                  text: 'Every answer lists its [n] sources. Tap one to see the section and page.',
+                ),
+                _Step(
+                  n: 3,
+                  title: "Says when it can't find it",
+                  text: "If the catalog doesn't cover your question, it tells you instead of guessing.",
+                  last: true,
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Text(
-              'Not official advice. Confirm important decisions with the Graduate College '
-              'or your academic advisor.',
-              style: styles.caption.copyWith(height: 1.4),
+          // Theme is a quiet row next to Licenses; tapping it opens a small chooser
+          SettingsGroup(
+            children: [
+              ValueListenableBuilder(
+                valueListenable: themeMode,
+                builder: (context, mode, _) => SettingsRow(
+                  icon: Icons.palette_outlined,
+                  title: 'Theme',
+                  value: _themeLabel(mode),
+                  onTap: () => _chooseTheme(context, mode),
+                ),
+              ),
+              SettingsRow(
+                icon: Icons.description_outlined,
+                title: 'Licenses',
+                subtitle: 'Open-source software and fonts used in the app',
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'NAU Graduate Policy Assistant',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          AppCard(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 20, color: colors.textMuted),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Not official advice. Confirm important decisions with the Graduate College '
+                    'or your academic advisor.',
+                    style: styles.subhead.copyWith(color: colors.textMuted),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -201,6 +194,102 @@ class _StatusDot extends StatelessWidget {
       ok! ? Icons.check_circle : Icons.error,
       size: 22,
       color: ok! ? colors.accent : colors.danger,
+    );
+  }
+}
+
+/// Navy banner with the university shield, matching the launch splash.
+class _Banner extends StatelessWidget {
+  const _Banner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.brand,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          Image.asset('assets/branding/shield.png', width: 52, semanticLabel: 'University shield'),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('NAU Graduate Policy Assistant',
+                    style: styles.title.copyWith(color: colors.onBrand)),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'North American University · Academic Catalog 2026–27',
+                  style: styles.caption.copyWith(color: colors.onBrand.withValues(alpha: 0.75)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One numbered step, joined to the next by a thin line.
+class _Step extends StatelessWidget {
+  const _Step({required this.n, required this.title, required this.text, this.last = false});
+
+  final int n;
+  final String title;
+  final String text;
+  final bool last;
+
+  static const _dot = 26.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: _dot,
+                height: _dot,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+                child: Text('$n', style: styles.micro.copyWith(color: colors.background)),
+              ),
+              if (!last)
+                Expanded(
+                  child: Container(
+                    width: 1.5,
+                    margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    color: colors.divider,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 3, bottom: last ? 0 : AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: styles.bodyStrong),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(text, style: styles.subhead.copyWith(color: colors.textMuted)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -281,6 +281,7 @@ void main() {
         3000,
       );
       await tester.pumpAndSettle();
+      expect(find.text('APPEARANCE'), findsNothing);
       await tester.tap(find.text('Theme'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
@@ -288,6 +289,11 @@ void main() {
       expect(themeMode.value, ThemeMode.dark);
       expect(Theme.of(tester.element(find.text('Theme'))).brightness, Brightness.dark);
       themeMode.value = ThemeMode.system;
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Licenses'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsOneWidget);
     }, () => _backend(failAsk: () => false));
   });
 
@@ -499,15 +505,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('TODAY'), findsOneWidget);
-    expect(find.text('EARLIER'), findsOneWidget);
+    expect(find.text('LAST 7 DAYS'), findsOneWidget);
     expect(find.text('2 questions'), findsOneWidget);
+    expect(find.textContaining('0 sources'), findsNWidgets(2));
 
     await tester.enterText(find.descendant(of: find.byType(HistoryScreen), matching: find.byType(TextField)), 'gpa');
     await tester.pumpAndSettle();
-    expect(find.text('1 question'), findsOneWidget);
+    expect(find.text('1 of 2 questions'), findsOneWidget);
     expect(find.text('Old GPA question'), findsOneWidget);
     expect(find.text('Credit load question'), findsNothing);
     expect(find.text('TODAY'), findsNothing);
+
+    // Clear button resets the search
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 questions'), findsOneWidget);
+    expect(find.text('Credit load question'), findsOneWidget);
   });
 
   testWidgets('tab bar is icon-only but labelled for screen readers, with 48px targets', (tester) async {
@@ -558,7 +571,9 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(const PolicyApp(showSplash: true));
       expect(find.bySemanticsLabel('North American University, Graduate Policy Assistant'), findsOneWidget);
-      expect(find.byType(Image), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(SplashOverlay), matching: find.byType(Image)).evaluate().length,
+          greaterThanOrEqualTo(2)); // shield + wordmark (the app underneath has its own images)
+      expect(find.image(const AssetImage('assets/branding/wordmark.png')), findsOneWidget);
 
       // Still up partway through
       await tester.pump(const Duration(milliseconds: 1500));
