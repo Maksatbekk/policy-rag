@@ -1,11 +1,22 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 import 'screens/app_shell.dart';
 import 'theme/app_theme.dart';
 import 'widgets/splash_overlay.dart';
 
-void main() => runApp(const PolicyApp(showSplash: true));
+void main() {
+  // Bundled fonts are under the SIL Open Font License; list them with the app's licenses
+  LicenseRegistry.addLicense(() async* {
+    for (final family in const ['Inter', 'SourceSerif4']) {
+      yield LicenseEntryWithLineBreaks(
+          [family], await rootBundle.loadString('assets/fonts/$family/OFL.txt'));
+    }
+  });
+  runApp(const PolicyApp(showSplash: true));
+}
 
 class PolicyApp extends StatelessWidget {
   const PolicyApp({super.key, this.showSplash = false});

@@ -23,6 +23,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.of(context).cardBorder, width: 0.5),
       ),
       child: child,
     );

@@ -29,19 +29,30 @@ separately — do NOT modify backend code from here.
 - lib/main.dart — MaterialApp using AppTheme.light/dark; themeMode from app_state.
   main() passes showSplash: true; PolicyApp defaults to false so tests skip the splash
 - lib/app_state.dart — in-memory global state (no persistence): chatHistory
-  (ChangeNotifier of HistoryEntry), profile (ValueNotifier<StudentProfile>), themeMode
+  (ChangeNotifier of HistoryEntry), profile (ValueNotifier<StudentProfile>), themeMode,
+  auth (AuthService)
 - lib/models/ — ask_response.dart (AskResponse, Citation + display label),
   chat_message.dart (user / assistant / error message, with retryQuestion)
 - lib/services/api_client.dart — http client: ask() (30s timeout, UTF-8), health()
-- lib/theme/ — app_theme.dart (AppColors + AppTextStyles ThemeExtensions, AppRadius,
-  AppSpacing, ThemeData), motion.dart (Motion.of(context) durations + curve)
+- lib/services/auth_service.dart — local stand-in for accounts: the backend has no auth,
+  so register / logIn / logOut keep accounts in memory. Async API so a real backend can
+  replace it without touching screens. Log in restores that account's profile; log out
+  clears it (history stays). Field checks (checkName/Email/Password) shared with forms
+- lib/theme/ — app_theme.dart (AppColors + AppTextStyles ThemeExtensions, AppFonts,
+  AppRadius, AppSpacing, ThemeData), motion.dart (Motion.of(context) durations + curve).
+  Look: warm paper background, white cards with a hairline outline (cardBorder), NAU
+  navy accent; Source Serif 4 for titles/headings/numbers, Inter for everything else.
+  Fonts are bundled in assets/fonts (OFL, licenses registered in main.dart)
 - lib/screens/
   - app_shell.dart — 3 tabs (Ask, History, About), crossfade Stack that keeps every tab
     mounted, Scaffold(extendBody: true) + GlassNavBar
   - chat_screen.dart — Ask tab: send/retry logic, error types, empty state, input bar
   - history_screen.dart — searchable history grouped by day + detail screen
   - about_screen.dart — server status (GET /health), how answers work, theme picker
-  - profile_screen.dart — opened from the Ask app bar avatar; details + edit screen
+  - profile_screen.dart — opened from the Ask app bar avatar. Signed out: invitation
+    to create an account or log in. Signed in: details, activity, edit screen, email,
+    log out
+  - auth_screen.dart — create account / log in form (AuthMode), inline validation
 - lib/widgets/
   - exchange_view.dart — renders a ChatMessage: question_heading / answer_card /
     refusal_card (NoticeCard) / error_card; used by Ask and History detail
@@ -50,7 +61,8 @@ separately — do NOT modify backend code from here.
   - splash_overlay.dart — launch splash: North American University shield + wordmark animate on AppColors.brand for
     Motion.splash, then fades into the app (logo holds still with reduce motion)
   - app_card, app_buttons (AppIconButton/TextButton/FilledButton/Segmented),
-    pressable, fade_slide_in, settings_group, section_label, profile_avatar
+    pressable, fade_slide_in, settings_group, section_label, profile_avatar,
+    app_text_field (filled field + error line, used by every form)
 - assets/branding/ — North American University (Stafford, TX) shield + wordmark PNGs,
   rendered from the SVG logos on na.edu. Native launch screens (iOS
   LaunchScreen.storyboard, Android launch_background) use the same brand blue (#002D74) so there is no white flash before the splash
@@ -72,5 +84,6 @@ separately — do NOT modify backend code from here.
   GlassNavBar); tabs are found by tooltip since the bar has no visible labels.
 
 ## Not done yet
+- Accounts are local only: no backend auth yet, and accounts are lost on close
 - History and profile are lost when the app closes; persisting them needs a package
   (e.g. shared_preferences) — ask first

@@ -4,18 +4,24 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_text_field.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/section_label.dart';
 import '../widgets/settings_group.dart';
+import 'auth_screen.dart';
 
+/// The account page: the profile when signed in, otherwise an invitation to
+/// create an account or log in.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([profile, chatHistory]),
+      listenable: Listenable.merge([auth, profile, chatHistory]),
       builder: (context, _) {
+        final account = auth.currentUser;
+        if (account == null) return const _SignedOutView();
         final p = profile.value;
         final entries = chatHistory.entries;
         final answered = entries.where((e) => !e.response.refused).length;
@@ -64,7 +70,7 @@ class ProfileScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            subtitle.isEmpty ? 'Add your details to personalize the app' : subtitle,
+                            subtitle.isEmpty ? 'Add your program and degree' : subtitle,
                             style: styles.caption,
                           ),
                           if (p.enrollment != null) ...[
@@ -122,6 +128,20 @@ class ProfileScreen extends StatelessWidget {
                   style: styles.caption.copyWith(height: 1.4),
                 ),
               ),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionLabel('Account'),
+              const SizedBox(height: AppSpacing.sm),
+              SettingsGroup(
+                children: [
+                  SettingsRow(icon: Icons.mail_outline, title: 'Email', value: account.email),
+                  SettingsRow(
+                    leading: Icon(Icons.logout, color: colors.danger),
+                    title: 'Log out',
+                    trailing: const SizedBox.shrink(),
+                    onTap: () => _confirmLogOut(context),
+                  ),
+                ],
+              ),
             ],
           ),
         );
@@ -136,9 +156,102 @@ class ProfileScreen extends StatelessWidget {
         onTap: () => _edit(context),
       );
 
+  Future<void> _confirmLogOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('Your profile is cleared from the app until you log in again. '
+            'Your question history stays.'),
+        actions: [
+          AppTextButton(label: 'Cancel', onTap: () => Navigator.pop(context, false)),
+          AppTextButton(
+            label: 'Log out',
+            color: AppColors.of(context).danger,
+            onTap: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) auth.logOut();
+  }
+
   void _edit(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const _EditProfileScreen()));
+  }
+}
+
+class _SignedOutView extends StatelessWidget {
+  const _SignedOutView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final styles = AppTextStyles.of(context);
+
+    void open(AuthMode mode) => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => AuthScreen(mode: mode)));
+
+    return Scaffold(
+      appBar: AppBar(toolbarHeight: 44),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.lg,
+          AppSpacing.page,
+          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          Center(
+            child: CircleAvatar(
+              radius: 44,
+              backgroundColor: colors.accent.withValues(alpha: 0.14),
+              child: Icon(Icons.person_outline, size: 48, color: colors.accent),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Your account', textAlign: TextAlign.center, style: styles.pageTitle),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Create an account or log in to keep a profile in the app.',
+            textAlign: TextAlign.center,
+            style: styles.subhead.copyWith(color: colors.textMuted),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.school_outlined,
+                title: 'Your academic details',
+                subtitle: 'Program, degree level and enrollment in one place',
+              ),
+              SettingsRow(
+                icon: Icons.insights_outlined,
+                title: 'Your activity',
+                subtitle: 'Questions asked and catalog sections cited',
+              ),
+              SettingsRow(
+                icon: Icons.chat_bubble_outline,
+                title: 'No account needed to ask',
+                subtitle: 'Questions and History work either way',
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          AppFilledButton(label: 'Create account', onTap: () => open(AuthMode.register)),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Already have an account?',
+                  style: styles.subhead.copyWith(color: colors.textMuted)),
+              AppTextButton(label: 'Log in', onTap: () => open(AuthMode.logIn)),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -204,17 +317,6 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final field = InputDecoration(
-      filled: true,
-      fillColor: colors.surface,
-      hintStyle: AppTextStyles.of(context).callout.copyWith(color: colors.textMuted),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.small),
-        borderSide: BorderSide.none,
-      ),
-    );
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit profile'),
@@ -229,21 +331,19 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
         children: [
           const SectionLabel('Name'),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          AppTextField(
             controller: _name,
+            hint: 'Your name',
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            style: AppTextStyles.of(context).callout,
-            decoration: field.copyWith(hintText: 'Your name'),
           ),
           const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Program'),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          AppTextField(
             controller: _program,
+            hint: 'e.g. MS Computer Science',
             textCapitalization: TextCapitalization.words,
-            style: AppTextStyles.of(context).callout,
-            decoration: field.copyWith(hintText: 'e.g. MS Computer Science'),
           ),
           const SizedBox(height: AppSpacing.xl),
           const SectionLabel('Degree level'),

@@ -16,6 +16,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.shadow,
     required this.brand,
     required this.onBrand,
+    this.cardBorder = const Color(0x00000000),
   });
 
   final Color background;
@@ -29,33 +30,37 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color shadow; // drop shadows (used with low alpha)
   final Color brand; // North American University blue: splash background, same in both themes
   final Color onBrand; // text on brand
+  final Color cardBorder; // hairline around cards; transparent when cards are tinted fills
 
+  // Warm paper background, white outlined cards, NAU navy accent.
   static const light = AppColors(
-    background: Color(0xFFFFFFFF),
-    surface: Color(0xFFF4F5F7),
-    text: Color(0xFF111827),
-    textMuted: Color(0xFF6B7280),
-    divider: Color(0xFFE5E7EB),
-    accent: Color(0xFF1F3A68),
+    background: Color(0xFFF7F5F0),
+    surface: Color(0xFFFFFFFF),
+    text: Color(0xFF1A1F2B),
+    textMuted: Color(0xFF6B6E76),
+    divider: Color(0xFFE6E1D6),
+    accent: Color(0xFF002D74),
     danger: Color(0xFFB42318),
     highlight: Color(0xFFFFFFFF),
     shadow: Color(0xFF000000),
     brand: Color(0xFF002D74),
     onBrand: Color(0xFFFFFFFF),
+    cardBorder: Color(0xFFE6E1D6),
   );
 
   static const dark = AppColors(
-    background: Color(0xFF0F1115),
-    surface: Color(0xFF1A1D23),
-    text: Color(0xFFF3F4F6),
-    textMuted: Color(0xFF9CA3AF),
-    divider: Color(0xFF2A2E36),
-    accent: Color(0xFF8FB0E8),
+    background: Color(0xFF0D1220),
+    surface: Color(0xFF161C2B),
+    text: Color(0xFFEEF0F4),
+    textMuted: Color(0xFF9AA2B2),
+    divider: Color(0xFF283044),
+    accent: Color(0xFFA9C1F0),
     danger: Color(0xFFF97066),
     highlight: Color(0xFFFFFFFF),
     shadow: Color(0xFF000000),
     brand: Color(0xFF002D74),
     onBrand: Color(0xFFFFFFFF),
+    cardBorder: Color(0xFF232B3D),
   );
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
@@ -73,6 +78,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? shadow,
     Color? brand,
     Color? onBrand,
+    Color? cardBorder,
   }) =>
       AppColors(
         background: background ?? this.background,
@@ -86,6 +92,7 @@ class AppColors extends ThemeExtension<AppColors> {
         shadow: shadow ?? this.shadow,
         brand: brand ?? this.brand,
         onBrand: onBrand ?? this.onBrand,
+        cardBorder: cardBorder ?? this.cardBorder,
       );
 
   @override
@@ -103,6 +110,7 @@ class AppColors extends ThemeExtension<AppColors> {
       shadow: Color.lerp(shadow, other.shadow, t)!,
       brand: Color.lerp(brand, other.brand, t)!,
       onBrand: Color.lerp(onBrand, other.onBrand, t)!,
+      cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
     );
   }
 }
@@ -139,25 +147,43 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   final TextStyle footnote; // 12 semibold: small pills, stat labels
   final TextStyle micro; // 11 bold: citation numbers, tab labels
 
-  factory AppTextStyles.from(AppColors c) => AppTextStyles(
-        pageTitle: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: c.text),
-        stat: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.text),
-        headline: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.text),
-        title: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.35, color: c.text),
-        body: TextStyle(fontSize: 16, height: 1.5, color: c.text),
-        bodyStrong: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.text),
-        callout: TextStyle(fontSize: 16, color: c.text),
-        subhead: TextStyle(fontSize: 14, height: 1.4, color: c.text),
-        sectionLabel: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: c.textMuted,
-        ),
-        caption: TextStyle(fontSize: 13, color: c.textMuted),
-        footnote: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text),
-        micro: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.text),
-      );
+  /// Titles, headings and numbers use the serif [display] family; everything else,
+  /// answers included, uses the sans [text] family.
+  factory AppTextStyles.from(AppColors c) {
+    const display = AppFonts.display;
+    const text = AppFonts.text;
+    const displayWeight = FontWeight.w700;
+    const displayTracking = -0.2;
+    TextStyle d(double size, {FontWeight? weight, double? height}) => TextStyle(
+          fontFamily: display,
+          fontSize: size,
+          fontWeight: weight ?? displayWeight,
+          height: height,
+          letterSpacing: displayTracking,
+          color: c.text,
+        );
+    TextStyle t(double size, {FontWeight? weight, double? height, Color? color}) => TextStyle(
+          fontFamily: text,
+          fontSize: size,
+          fontWeight: weight,
+          height: height,
+          color: color ?? c.text,
+        );
+    return AppTextStyles(
+      pageTitle: d(28),
+      stat: d(24),
+      headline: d(20, weight: FontWeight.w600),
+      title: d(17, weight: FontWeight.w600, height: 1.35),
+      body: t(16, height: 1.5),
+      bodyStrong: t(16, weight: FontWeight.w600),
+      callout: t(16),
+      subhead: t(14, height: 1.4),
+      sectionLabel: t(13, weight: FontWeight.w600, color: c.textMuted).copyWith(letterSpacing: 0.5),
+      caption: t(13, color: c.textMuted),
+      footnote: t(12, weight: FontWeight.w600),
+      micro: t(11, weight: FontWeight.w700),
+    );
+  }
 
   static AppTextStyles of(BuildContext context) => Theme.of(context).extension<AppTextStyles>()!;
 
@@ -229,6 +255,12 @@ abstract final class AppSpacing {
   static const double page = 20;
 }
 
+/// Bundled font families (SIL Open Font License, see assets/fonts/*/OFL.txt).
+abstract final class AppFonts {
+  static const display = 'SourceSerif4'; // titles, headings, numbers
+  static const text = 'Inter'; // body, answers, controls
+}
+
 abstract final class AppTheme {
   static final light = _build(AppColors.light, Brightness.light);
   static final dark = _build(AppColors.dark, Brightness.dark);
@@ -253,7 +285,12 @@ abstract final class AppTheme {
     );
     final text = AppTextStyles.from(c);
 
-    final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: scheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      fontFamily: AppFonts.text,
+    );
     return base.copyWith(
       scaffoldBackgroundColor: c.background,
       textTheme: base.textTheme.copyWith(

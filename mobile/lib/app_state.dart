@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'models/ask_response.dart';
+import 'services/auth_service.dart';
 
 /// One answered question, kept for the History tab.
 class HistoryEntry {
@@ -75,3 +76,6 @@ class StudentProfile {
 final chatHistory = ChatHistory();
 final profile = ValueNotifier(const StudentProfile());
 final themeMode = ValueNotifier(ThemeMode.system);
+
+/// Who is signed in. Logging in restores that account's profile; logging out clears it.
+final auth = AuthService(profile);

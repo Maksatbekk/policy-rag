@@ -15,6 +15,7 @@ import 'package:policy_assistant/widgets/splash_overlay.dart';
 import 'package:policy_assistant/screens/about_screen.dart';
 import 'package:policy_assistant/screens/chat_screen.dart';
 import 'package:policy_assistant/screens/history_screen.dart';
+import 'package:policy_assistant/widgets/app_text_field.dart';
 
 const _answer = {
   'answer': 'Graduate students should enroll in 9 credit hours to be full-time. [2]',
@@ -39,9 +40,46 @@ Finder _tab(String label) => find.descendant(of: find.byType(GlassNavBar), match
 Finder _tabTarget(String label) => find.descendant(of: _tab(label), matching: find.byType(Pressable));
 Finder _inChat(Finder f) => find.descendant(of: find.byType(ChatScreen), matching: f);
 
+/// The scroll view of the topmost screen (pushed routes come last in the tree).
+Finder _topScrollable() =>
+    find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+
+/// Scrolls the topmost screen until [f] is on screen (the test window is 800x600).
+Future<void> _scrollTo(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(f, 150, scrollable: _topScrollable());
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder f) async {
+  await _scrollTo(tester, f);
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+/// Fills the open auth form; fields in order (name,) email, password.
+Future<void> _fill(WidgetTester tester, List<String> values) async {
+  final fields = find.byType(AppTextField);
+  for (var i = 0; i < values.length; i++) {
+    await tester.enterText(find.descendant(of: fields.at(i), matching: find.byType(TextField)), values[i]);
+  }
+}
+
+/// From the Ask tab: open the account page and create an account.
+Future<void> _register(WidgetTester tester,
+    {String name = 'Maksat Kanybek', String email = 'maksat@na.edu', String password = 'secret123'}) async {
+  await tester.tap(find.byTooltip('Profile'));
+  await tester.pumpAndSettle();
+  await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+  await tester.pumpAndSettle();
+  await _fill(tester, [name, email, password]);
+  await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     chatHistory.clear();
+    auth.reset();
     profile.value = const StudentProfile();
   });
 
@@ -146,12 +184,115 @@ void main() {
     }, () => _backend(failAsk: () => false));
   });
 
-  testWidgets('profile button opens profile; edits show in avatar and greeting', (tester) async {
+  testWidgets('signed out, the account page offers register and log in', (tester) async {
     await http.runWithClient(() async {
       await tester.pumpWidget(const PolicyApp());
       await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Graduate student'), findsOneWidget);
+      expect(find.text('Your account'), findsOneWidget);
+      expect(find.widgetWithText(AppFilledButton, 'Create account'), findsOneWidget);
+      expect(find.widgetWithText(AppTextButton, 'Log in'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Your activity'), findsOneWidget); // benefit row, not the stats
+
+      // Switch between the two forms
+      await _tap(tester, find.widgetWithText(AppTextButton, 'Log in'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppFilledButton, 'Log in'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(AppTextButton, 'Create account'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppFilledButton, 'Create account'), findsOneWidget);
+      expect(find.byType(AppTextField), findsNWidgets(3));
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('register validates fields, then signs in and shows the profile', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      await tester.tap(find.byTooltip('Profile'));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+      await tester.pumpAndSettle();
+
+      // Empty submit: an error under every field, still signed out
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+      await tester.pump();
+      expect(find.text('Enter your name'), findsOneWidget);
+      expect(find.text('Enter your email'), findsOneWidget);
+      expect(find.text('Enter your password'), findsOneWidget);
+
+      await _fill(tester, ['Maksat Kanybek', 'not-an-email', 'short']);
+      await tester.pump();
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+      expect(find.text('Use at least 8 characters'), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+
+      await _fill(tester, ['Maksat Kanybek', 'maksat@na.edu', 'secret123']);
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+      await tester.pumpAndSettle();
+      expect(auth.currentUser?.email, 'maksat@na.edu');
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.text('Maksat Kanybek'), findsWidgets);
+      expect(find.text('MK'), findsWidgets);
+      await _scrollTo(tester, find.text('maksat@na.edu'));
+      expect(find.text('maksat@na.edu'), findsOneWidget);
+
+      // The same email can't register twice
+      auth.logOut();
+      await tester.pumpAndSettle();
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+      await tester.pumpAndSettle();
+      await _fill(tester, ['Someone Else', 'Maksat@NA.edu', 'another123']);
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Create account'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('already exists'), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('log out clears the profile; log in restores it', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      await _register(tester);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'MS Computer Science');
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.text('Log out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Log out?'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(AppTextButton, 'Log out'));
+      await tester.pumpAndSettle();
+      expect(auth.isSignedIn, isFalse);
+      expect(find.text('Your account'), findsOneWidget);
+      expect(profile.value.name, isEmpty);
+
+      // Wrong password
+      await _tap(tester, find.widgetWithText(AppTextButton, 'Log in'));
+      await tester.pumpAndSettle();
+      await _fill(tester, ['maksat@na.edu', 'wrongpass']);
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Log in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Email or password is incorrect.'), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+
+      // Right password: back on the profile, details restored
+      await _fill(tester, ['maksat@na.edu', 'secret123']);
+      await _tap(tester, find.widgetWithText(AppFilledButton, 'Log in'));
+      await tester.pumpAndSettle();
+      expect(auth.isSignedIn, isTrue);
+      expect(find.text('MS Computer Science'), findsWidgets);
+      expect(profile.value.name, 'Maksat Kanybek');
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('profile button opens profile; edits show in avatar and greeting', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      await _register(tester, name: 'Someone');
+      expect(find.text('Someone'), findsWidgets);
 
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
