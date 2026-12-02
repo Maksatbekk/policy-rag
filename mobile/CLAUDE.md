@@ -49,7 +49,9 @@ separately — do NOT modify backend code from here.
     mounted, Scaffold(extendBody: true) + GlassNavBar
   - chat_screen.dart — Ask tab: send/retry logic, error types, empty state, input bar
   - history_screen.dart — searchable history grouped by day + detail screen
-  - about_screen.dart — server status (GET /health), how answers work, theme picker
+  - about_screen.dart — banner, how answers work, Theme + Licenses rows, disclaimer.
+    Server status (GET /health) shows only as a warning card when unreachable;
+    rechecked each time the tab opens
   - profile_screen.dart — opened from the Ask app bar avatar. Signed out: invitation
     to create an account or log in. Signed in: details, activity, edit screen, email,
     log out

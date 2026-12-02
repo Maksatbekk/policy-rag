@@ -267,12 +267,14 @@ void main() {
     }, () => _backend(failAsk: () => down));
   });
 
-  testWidgets('About shows server status and switches theme', (tester) async {
+  testWidgets('About hides a healthy server and switches theme', (tester) async {
     await http.runWithClient(() async {
       await tester.pumpWidget(const PolicyApp());
       await tester.tap(_tab('About'));
       await tester.pumpAndSettle();
-      expect(find.text('Server connected'), findsOneWidget);
+      // A reachable server needs no status row
+      expect(find.text("Can't reach the server"), findsNothing);
+      expect(find.text('STATUS'), findsNothing);
 
       // Scroll to the end so the Theme row is clear of the floating tab bar
       await tester.fling(
@@ -295,6 +297,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LicensePage), findsOneWidget);
     }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('About warns only when the server is down, and Check again recovers', (tester) async {
+    var up = false;
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      await tester.tap(_tab('About'));
+      await tester.pumpAndSettle();
+      expect(find.text("Can't reach the server"), findsOneWidget);
+
+      up = true;
+      await tester.tap(find.text('Check again'));
+      await tester.pumpAndSettle();
+      expect(find.text("Can't reach the server"), findsNothing);
+    }, () => MockClient((req) async {
+          if (!up) throw http.ClientException('Connection refused');
+          return http.Response('{"status": "ok"}', 200);
+        }));
   });
 
   testWidgets('signed out, the account page offers register and log in', (tester) async {

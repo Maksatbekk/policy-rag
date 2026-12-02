@@ -17,18 +17,30 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen> {
   final _api = ApiClient();
-  bool? _serverOk; // null while checking
+  // Status shows only when the server can't be reached; a healthy server needs no row
+  bool _serverOk = true;
+  bool _checking = false;
+  bool _visible = false;
 
   @override
-  void initState() {
-    super.initState();
-    _checkServer();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // AppShell keeps every tab mounted; check again each time About comes into view
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) _checkServer();
+    _visible = visible;
   }
 
   Future<void> _checkServer() async {
-    setState(() => _serverOk = null);
+    if (_checking) return;
+    setState(() => _checking = true);
     final ok = await _api.health();
-    if (mounted) setState(() => _serverOk = ok);
+    if (mounted) {
+      setState(() {
+        _serverOk = ok;
+        _checking = false;
+      });
+    }
   }
 
   @override
@@ -50,29 +62,10 @@ class _AboutScreenState extends State<AboutScreen> {
           Text('About', style: styles.pageTitle),
           const SizedBox(height: AppSpacing.lg),
           const _Banner(),
-          const SizedBox(height: AppSpacing.xl),
-          const SectionLabel('Status'),
-          const SizedBox(height: AppSpacing.sm),
-          SettingsGroup(
-            children: [
-              SettingsRow(
-                leading: _StatusDot(ok: _serverOk),
-                title: switch (_serverOk) {
-                  null => 'Checking server…',
-                  true => 'Server connected',
-                  false => "Can't reach server",
-                },
-                subtitle: _api.baseUrl,
-                trailing: AppIconButton(
-                  tooltip: 'Check again',
-                  size: 36,
-                  color: colors.accent,
-                  onTap: _serverOk == null ? null : _checkServer,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ),
-            ],
-          ),
+          if (!_serverOk) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _ServerWarning(url: _api.baseUrl, checking: _checking, onRetry: _checkServer),
+          ],
           const SizedBox(height: AppSpacing.xl),
           const SectionLabel('How answers work'),
           const SizedBox(height: AppSpacing.sm),
@@ -178,22 +171,49 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 }
 
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.ok});
+/// Shown only when the backend can't be reached.
+class _ServerWarning extends StatelessWidget {
+  const _ServerWarning({required this.url, required this.checking, required this.onRetry});
 
-  final bool? ok;
+  final String url;
+  final bool checking;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    if (ok == null) {
-      return const SizedBox(
-          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
-    }
     final colors = AppColors.of(context);
-    return Icon(
-      ok! ? Icons.check_circle : Icons.error,
-      size: 22,
-      color: ok! ? colors.accent : colors.danger,
+    final styles = AppTextStyles.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: AppCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, size: 22, color: colors.danger),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Can't reach the server", style: styles.bodyStrong),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Questions need the backend running at $url.',
+                    style: styles.subhead.copyWith(color: colors.textMuted),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppTextButton(
+                    label: checking ? 'Checking…' : 'Check again',
+                    icon: Icons.refresh,
+                    padding: EdgeInsets.zero,
+                    onTap: checking ? null : onRetry,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
