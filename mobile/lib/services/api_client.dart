@@ -13,6 +13,9 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
+  /// The backend rejects longer questions (POST /ask accepts 3-500 characters).
+  static const maxQuestionLength = 500;
+
   ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? defaultBaseUrl();
 
   final String baseUrl;

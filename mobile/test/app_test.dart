@@ -202,6 +202,26 @@ void main() {
     }, () => _backend(failAsk: () => false));
   });
 
+  testWidgets('question field stops at 500 characters and shows a counter near it', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp());
+      final field = _inChat(find.byType(TextField));
+
+      await tester.enterText(field, 'a' * 350);
+      await tester.pump();
+      expect(_inChat(find.textContaining('/500')), findsNothing);
+
+      await tester.enterText(field, 'a' * 450);
+      await tester.pump();
+      expect(_inChat(find.text('450/500')), findsOneWidget);
+
+      await tester.enterText(field, 'a' * 600);
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text.length, 500);
+      expect(_inChat(find.text('500/500')), findsOneWidget);
+    }, () => _backend(failAsk: () => false));
+  });
+
   testWidgets('refusal shows the not-in-catalog card without sources', (tester) async {
     await http.runWithClient(() async {
       await tester.pumpWidget(const PolicyApp());

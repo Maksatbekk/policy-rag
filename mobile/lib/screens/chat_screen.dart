@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show SocketException;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../app_state.dart';
@@ -160,57 +161,164 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-class _InputBar extends StatelessWidget {
-  const _InputBar({required this.controller, required this.loading, required this.onSend});
+/// The question field: a white pill with the cards' hairline outline and a soft
+/// shadow, so it floats over the conversation. The outline turns navy while typing.
+/// Send fills in once there's text and shows a spinner while an answer loads.
+/// Questions stop at the backend's limit, with a counter shown near it.
+class _InputBar extends StatefulWidget {
+  const _InputBar({
+    required this.controller,
+    required this.loading,
+    required this.onSend,
+  });
 
   final TextEditingController controller;
   final bool loading;
   final VoidCallback onSend;
 
   @override
+  State<_InputBar> createState() => _InputBarState();
+}
+
+class _InputBarState extends State<_InputBar> {
+  static const _max = ApiClient.maxQuestionLength;
+  static const _counterFrom =
+      _max - 100; // show the counter for the last 100 characters
+
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Container(
+    final styles = AppTextStyles.of(context);
+    final motion = Motion.of(context);
+
+    return AnimatedContainer(
+      duration: motion.fast,
+      curve: Motion.curve,
       margin: const EdgeInsets.all(AppSpacing.md),
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xs, 6, AppSpacing.xs),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xs,
+        6,
+        AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              style: AppTextStyles.of(context).callout,
-              decoration: InputDecoration(
-                hintText: 'Ask about a graduate policy…',
-                hintStyle: AppTextStyles.of(context).callout.copyWith(color: colors.textMuted),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              ),
+        border: Border.all(
+          color: _focus.hasFocus
+              ? colors.accent.withValues(alpha: 0.55)
+              : colors.cardBorder,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(
+              alpha: _focus.hasFocus ? 0.10 : 0.06,
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2),
-            child: ValueListenableBuilder(
-              valueListenable: controller,
-              builder: (context, value, _) => AppIconButton(
-                tooltip: 'Send',
-                filled: true,
-                size: 40,
-                onTap: value.text.trim().isEmpty || loading ? null : onSend,
-                icon: const Icon(Icons.arrow_upward),
-              ),
-            ),
+            blurRadius: 18,
+            offset: const Offset(0, 4),
           ),
         ],
+      ),
+      child: ValueListenableBuilder(
+        valueListenable: widget.controller,
+        builder: (context, value, _) {
+          final length = value.text.characters.length;
+          final canSend = value.text.trim().length >= 3 && !widget.loading;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [LengthLimitingTextInputFormatter(_max)],
+                  onSubmitted: (_) => widget.onSend(),
+                  cursorColor: colors.accent,
+                  style: styles.callout,
+                  decoration: InputDecoration(
+                    hintText: 'Ask about a graduate policy…',
+                    hintStyle: styles.callout.copyWith(color: colors.textMuted),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedSize(
+                duration: motion.fast,
+                curve: Motion.curve,
+                child: length < _counterFrom
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(
+                          left: AppSpacing.sm,
+                          bottom: AppSpacing.md,
+                        ),
+                        child: Text(
+                          '$length/$_max',
+                          style: styles.caption.copyWith(
+                            color: length >= _max
+                                ? colors.danger
+                                : colors.textMuted,
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: AppIconButton(
+                  tooltip: widget.loading ? 'Searching the catalog' : 'Send',
+                  filled: true,
+                  size: 40,
+                  onTap: canSend ? widget.onSend : null,
+                  icon: AnimatedSwitcher(
+                    duration: motion.fast,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(scale: animation, child: child),
+                    ),
+                    child: widget.loading && motion.fast == Duration.zero
+                        ? Icon(
+                            Icons.hourglass_empty,
+                            key: const ValueKey('busy'),
+                            color: colors.textMuted,
+                          )
+                        : widget.loading
+                        ? SizedBox.square(
+                            key: const ValueKey('busy'),
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.textMuted,
+                            ),
+                          )
+                        : const Icon(Icons.arrow_upward, key: ValueKey('send')),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
