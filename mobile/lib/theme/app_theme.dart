@@ -14,6 +14,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.danger,
     required this.highlight,
     required this.shadow,
+    required this.brand,
+    required this.onBrand,
   });
 
   final Color background;
@@ -25,6 +27,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color danger;
   final Color highlight; // specular light on glass (used with low alpha)
   final Color shadow; // drop shadows (used with low alpha)
+  final Color brand; // North American University blue: splash background, same in both themes
+  final Color onBrand; // text on brand
 
   static const light = AppColors(
     background: Color(0xFFFFFFFF),
@@ -36,6 +40,8 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFB42318),
     highlight: Color(0xFFFFFFFF),
     shadow: Color(0xFF000000),
+    brand: Color(0xFF002D74),
+    onBrand: Color(0xFFFFFFFF),
   );
 
   static const dark = AppColors(
@@ -48,6 +54,8 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFF97066),
     highlight: Color(0xFFFFFFFF),
     shadow: Color(0xFF000000),
+    brand: Color(0xFF002D74),
+    onBrand: Color(0xFFFFFFFF),
   );
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
@@ -63,6 +71,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? danger,
     Color? highlight,
     Color? shadow,
+    Color? brand,
+    Color? onBrand,
   }) =>
       AppColors(
         background: background ?? this.background,
@@ -74,6 +84,8 @@ class AppColors extends ThemeExtension<AppColors> {
         danger: danger ?? this.danger,
         highlight: highlight ?? this.highlight,
         shadow: shadow ?? this.shadow,
+        brand: brand ?? this.brand,
+        onBrand: onBrand ?? this.onBrand,
       );
 
   @override
@@ -89,6 +101,8 @@ class AppColors extends ThemeExtension<AppColors> {
       danger: Color.lerp(danger, other.danger, t)!,
       highlight: Color.lerp(highlight, other.highlight, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
+      brand: Color.lerp(brand, other.brand, t)!,
+      onBrand: Color.lerp(onBrand, other.onBrand, t)!,
     );
   }
 }

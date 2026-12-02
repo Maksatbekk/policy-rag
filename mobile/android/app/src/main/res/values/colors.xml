@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- North American University blue, matches AppColors.brand (launch splash background) -->
+    <color name="nau_blue">#002D74</color>
+</resources>

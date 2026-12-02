@@ -11,6 +11,7 @@ import 'package:policy_assistant/models/ask_response.dart';
 import 'package:policy_assistant/widgets/app_buttons.dart';
 import 'package:policy_assistant/widgets/glass_nav_bar.dart';
 import 'package:policy_assistant/widgets/pressable.dart';
+import 'package:policy_assistant/widgets/splash_overlay.dart';
 import 'package:policy_assistant/screens/about_screen.dart';
 import 'package:policy_assistant/screens/chat_screen.dart';
 import 'package:policy_assistant/screens/history_screen.dart';
@@ -303,5 +304,41 @@ void main() {
           reason: 'tap at x=${(x - bar.left).toStringAsFixed(1)} should select $expected');
     }
     semantics.dispose();
+  });
+
+  testWidgets('launch splash shows the university logo, then hands off to the app', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const PolicyApp(showSplash: true));
+      expect(find.bySemanticsLabel('North American University, Graduate Policy Assistant'), findsOneWidget);
+      expect(find.byType(Image), findsNWidgets(2));
+
+      // Still up partway through
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text('Graduate Policy Assistant'), findsOneWidget);
+
+      // Gone after the hold plus the fade-out
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle();
+      expect(find.text('Graduate Policy Assistant'), findsNothing);
+      expect(find.byType(SplashOverlay), findsOneWidget); // stays as a passthrough wrapper
+      await tester.tap(find.text('How many credits do I need to be full-time?'));
+      await tester.pumpAndSettle();
+      expect(_inChat(find.textContaining('9 credit hours')), findsOneWidget);
+    }, () => _backend(failAsk: () => false));
+  });
+
+  testWidgets('launch splash with reduce motion holds still, then cuts to the app', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: PolicyApp(showSplash: true),
+      ));
+      await tester.pump();
+      expect(find.text('Graduate Policy Assistant'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2500));
+      await tester.pump();
+      expect(find.text('Graduate Policy Assistant'), findsNothing);
+      expect(find.text('How many credits do I need to be full-time?'), findsOneWidget);
+    }, () => _backend(failAsk: () => false));
   });
 }

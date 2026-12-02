@@ -2,7 +2,8 @@
 
 Capstone project (solo). Flutter app where NAU graduate students ask academic-policy
 questions and get answers cited to the official NAU Academic Catalog 2026-27 via a
-RAG backend. The backend lives in ../backend (Python/FastAPI) and is developed
+RAG backend. NAU here is North American University in Stafford, Texas (na.edu),
+not Northern Arizona University. The backend lives in ../backend (Python/FastAPI) and is developed
 separately — do NOT modify backend code from here.
 
 ## Backend contract
@@ -25,7 +26,8 @@ separately — do NOT modify backend code from here.
 - GET /health -> {"status": "ok"}
 
 ## Current structure
-- lib/main.dart — MaterialApp using AppTheme.light/dark; themeMode from app_state
+- lib/main.dart — MaterialApp using AppTheme.light/dark; themeMode from app_state.
+  main() passes showSplash: true; PolicyApp defaults to false so tests skip the splash
 - lib/app_state.dart — in-memory global state (no persistence): chatHistory
   (ChangeNotifier of HistoryEntry), profile (ValueNotifier<StudentProfile>), themeMode
 - lib/models/ — ask_response.dart (AskResponse, Citation + display label),
@@ -45,8 +47,13 @@ separately — do NOT modify backend code from here.
     refusal_card (NoticeCard) / error_card; used by Ask and History detail
   - source_sheet.dart — bottom sheet with a citation's section, page, chunk id
   - glass_nav_bar.dart — floating icon-only "liquid glass" tab bar
+  - splash_overlay.dart — launch splash: North American University shield + wordmark animate on AppColors.brand for
+    Motion.splash, then fades into the app (logo holds still with reduce motion)
   - app_card, app_buttons (AppIconButton/TextButton/FilledButton/Segmented),
     pressable, fade_slide_in, settings_group, section_label, profile_avatar
+- assets/branding/ — North American University (Stafford, TX) shield + wordmark PNGs,
+  rendered from the SVG logos on na.edu. Native launch screens (iOS
+  LaunchScreen.storyboard, Android launch_background) use the same brand blue (#002D74) so there is no white flash before the splash
 - test/app_test.dart — widget tests; backend faked with http.runWithClient + MockClient
 
 ## Conventions

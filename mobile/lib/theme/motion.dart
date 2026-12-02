@@ -14,6 +14,11 @@ class Motion {
 
   static const curve = Curves.easeOutCubic;
 
+  /// How long the launch splash stays up before it fades into the app. Unlike the
+  /// durations above this is not zero with reduce motion: the logo then shows
+  /// without moving for the same time.
+  static const splash = Duration(milliseconds: 2400);
+
   static const _standard = Motion._(
     Duration(milliseconds: 150),
     Duration(milliseconds: 250),
